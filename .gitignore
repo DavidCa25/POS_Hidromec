@@ -91,6 +91,12 @@ Thumbs.db
 /custom-addons/*/marca/*.pdf
 /custom-addons/*/marca/*.ai
 /custom-addons/*/mascota/fuente/
+# Videos de espera de la pantalla de cliente: son contenido del cliente (su
+# menu, sus precios) y pesan decenas de MB. No van a este repositorio publico.
+# El original vive en Documents/Wybix/<Cliente>/; se copia a assets/ antes de
+# compilar su instalador (npm run test:addons avisa si falta).
+/custom-addons/*/assets/*.mp4
+/custom-addons/*/assets/*.webm
 
 # Material de marketing (guiones, voces, videos renderizados) y las skills de
 # marketing instaladas localmente: trabajo fuera del producto, pesa y no se

@@ -117,5 +117,89 @@ check(!/Wybix/.test(cuerpo.replace(/Powered by Wybix/g, '')),
   'ningun estado nombra a Wybix salvo la firma',
   'la marca del POS no aparece como si fuera la del comercio');
 
+// ===================================================================
+seccion('6. La marca del addon (hueco pantallaCliente) llega limpia');
+
+const { createRequire } = await import('node:module');
+const { limpiarMarcaPantalla, baseDeAssets } = createRequire(import.meta.url)('../../electron/customer-display/marca.js');
+const BASE = 'file:///C:/app/dist/browser/';
+const limpio = limpiarMarcaPantalla({
+  colores: { fondo: '#141412', texto: '#F0F3D0', tenue: '#b9be98', acento: '#afc556' },
+  videoReposo: 'assets/addon/reposo.mp4',
+  imagenReposo: 'assets/addon/reposo.png',
+  mascota: { imagen: 'assets/addon/personaje.png', nombre: 'Personaje' },
+}, BASE);
+check(limpio?.colores?.texto === '#f0f3d0' && limpio.colores.ok === '#afc556' && limpio.colores.sobreOk === '#141412',
+  'los colores pasan y ok/sobreOk toman acento/fondo por omision');
+check(limpio?.videoReposo === BASE + 'assets/addon/reposo.mp4' && limpio.mascota.imagen === BASE + 'assets/addon/personaje.png',
+  'las rutas se resuelven contra la carpeta de la interfaz');
+
+const malas = [
+  '../secreto.mp4', 'assets/addon/../../main.js', 'https://otro.com/x.mp4', 'file:///C:/x.mp4',
+  '/etc/x.mp4', 'assets/otra/x.mp4', 'assets/addon/x.exe', 'assets/addon//x.mp4', 'javascript:alert(1)',
+];
+check(malas.every((r) => !limpiarMarcaPantalla({ videoReposo: r, imagenReposo: r, mascota: { imagen: r } }, BASE)),
+  'cualquier ruta fuera de assets/addon/ se descarta', 'la pantalla nunca recibe una direccion que eligiera otro');
+check(!limpiarMarcaPantalla({ colores: { fondo: 'red', texto: '#fff', tenue: '#999999', acento: '#00ff00' } }, BASE),
+  'una paleta incompleta o con colores no #rrggbb no se aplica a medias');
+check(limpiarMarcaPantalla(null, BASE) === null && limpiarMarcaPantalla('x', BASE) === null,
+  'sin hueco, la pantalla de siempre');
+const deco = limpiarMarcaPantalla({ decoracion: { opacidad: 2, imagenes: [
+  'assets/addon/a.svg', '../x.svg', 'https://otro.com/b.png', ...Array(8).fill('assets/addon/c.png')] } }, BASE)?.decoracion;
+check(deco && deco.imagenes.length === 6 && deco.imagenes.every((u) => u.startsWith(BASE + 'assets/addon/')) && deco.opacidad === 0.35,
+  'la decoracion: hasta 6 imagenes de assets/addon/ y la opacidad acotada a 0.35',
+  'un fondo nunca compite con el mensaje');
+check(!/Math\.random/.test(sinComentarios), 'ningun lugar ni gesto se sortea en el render');
+check(/body\.con-deco\[data-pantalla="sale"\] \.deco,/.test(vista) && /con-deco:not\(\.con-pedido\)\[data-pantalla="checkout"\]/.test(vista),
+  'los personajes de fondo acompañan la venta y el «gracias», no solo la espera',
+  'con video la espera ES el video: si solo salieran ahi, no se verian nunca');
+check(/\[data-pantalla="sale"\] \.deco img:nth-child\(2\)/.test(vista) && /\[data-pantalla="checkout"\] \.deco img:nth-child\(3\)/.test(vista),
+  'y se apartan de los importes y del total');
+
+const bases = baseDeAssets({ desdeBundle: true, dirElectron: 'C:\\W\\resources\\app.asar\\electron', existe: () => true });
+check(/app\.asar\.unpacked/.test(bases.baseVideo) && !/unpacked/.test(bases.base),
+  'los videos se leen fuera del asar; las imagenes, de dentro');
+
+check(/customerDisplayMarca/.test(readFileSync(join('electron', 'preload.js'), 'utf8'))
+  && /customer-display:marca/.test(readFileSync(join('electron', 'seguridad', 'canales.js'), 'utf8')),
+  'el canal existe en el preload y esta declarado en canales.js');
+check(/marca:\s*marcaPantallaCliente/.test(cuerpoHandler), 'customer:get-business entrega la marca');
+check(/onMarca\s*:/.test(preload), 'una pantalla ya abierta recibe la marca cuando llega');
+
+const alEstado = sinComentarios.slice(sinComentarios.indexOf("s.mode === 'sale'"));
+check(alEstado.indexOf("show('sale')") < alEstado.indexOf('renderSale(s)'),
+  'la venta se muestra ANTES de pintarse',
+  'oculta mide cero: una venta de varias lineas de golpe pintaba solo «y N articulos mas»');
+check(/prefers-reduced-motion: reduce\)\{\s*\.pc-mascota\{animation:none/.test(vista.replace(/\s+/g, ' ').replace(/ \{/g, '{').replace(/\{ /g, '{').replace(/: /g, ': ')) || /\.pc-mascota\{animation:none !important;\}/.test(vista),
+  'con movimiento reducido el personaje se queda quieto');
+check(/sinMovimiento\.matches/.test(vista), 'y el video de espera no se reproduce');
+
+// ===================================================================
+seccion('7. El sonido del video de espera');
+
+check((main.match(/autoplayPolicy:\s*'no-user-gesture-required'/g) || []).length === 2,
+  'la pantalla y la vista previa reproducen solas, tambien con sonido',
+  'nadie toca la pantalla del cliente para permitir el audio');
+check(/<video id="reposoVideo" muted/.test(vista) && /let sonidoVideo = false/.test(vista),
+  'el video arranca en silencio');
+check(/customer-display:sonido/.test(main) && /pantalla-cliente\.json/.test(main),
+  'el proceso principal guarda la decision por equipo');
+check(/onSonido\s*:/.test(preload) && /api\.onSonido/.test(vista), 'la pantalla cambia al instante');
+check(/customerDisplaySonido/.test(readFileSync(join('electron', 'preload.js'), 'utf8'))
+  && /customer-display:sonido/.test(readFileSync(join('electron', 'seguridad', 'canales.js'), 'utf8')),
+  'el canal existe en el preload y esta declarado en canales.js');
+check(/e\.name !== 'NotAllowedError'/.test(vista),
+  'solo un bloqueo de reproduccion le quita el sonido',
+  'una venta que pausa el video a media carga rechaza play() con AbortError: no es motivo para silenciar');
+check(/if \(state\.mode === 'sale'\) this\.checkoutHasta = 0/.test(readFileSync(join('src', 'core', 'customer-display.service.ts'), 'utf8')),
+  'una venta nueva tras cobrar deja pasar el idle si se vacia',
+  'sin esto la pantalla se quedaba con un carrito que ya no existe');
+const touch = readFileSync(join('src', 'touch', 'touch-pos.html'), 'utf8');
+const retail = readFileSync(join('src', 'venta', 'appVenta', 'venta.html'), 'utf8');
+check(/\*ngIf="display\.hayVideo\(\)"/.test(touch) && /\*ngIf="pantallaCliente\.hayVideo\(\)"/.test(retail),
+  'el boton esta en Touch y en Retail, y solo si hay video');
+check(/aria-pressed/.test(touch.slice(touch.indexOf('touch-sonido-pantalla'), touch.indexOf('touch-sonido-pantalla') + 400)),
+  'y dice si esta activo a un lector de pantalla');
+
 console.log(`\nRESULTADO: ${fallos.length ? `${fallos.length} FALLO(S) de ${ok + fallos.length}` : `OK (${ok} comprobaciones)`}`);
 process.exit(fallos.length ? 1 : 0);

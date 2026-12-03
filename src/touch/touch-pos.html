@@ -58,6 +58,14 @@
               (click)="abrirChecar()" aria-label="Checar">
         <i class="ph ph-clock" aria-hidden="true"></i><span>Checar</span>
       </button>
+      <!-- El video de espera de la pantalla de cliente: silencio o sonido.
+           Solo existe si la marca del negocio trae video. -->
+      <button type="button" class="tp-iconbtn tp-iconbtn--txt" data-guide="touch-sonido-pantalla" *ngIf="display.hayVideo()"
+              [class.on]="display.sonido()" [attr.aria-pressed]="display.sonido()" (click)="display.alternarSonido()"
+              [attr.aria-label]="display.sonido() ? 'Silenciar el video de la pantalla de cliente' : 'Poner sonido al video de la pantalla de cliente'">
+        <i class="ph" [class.ph-speaker-high]="display.sonido()" [class.ph-speaker-slash]="!display.sonido()" aria-hidden="true"></i>
+        <span>{{ display.sonido() ? 'Con sonido' : 'Sin sonido' }}</span>
+      </button>
       <button type="button" class="tp-iconbtn" (click)="alternarBusqueda()"
               [class.on]="buscando()" aria-label="Buscar producto">
         <i class="ph ph-magnifying-glass" aria-hidden="true"></i>

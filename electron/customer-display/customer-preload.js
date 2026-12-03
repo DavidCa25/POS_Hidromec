@@ -5,6 +5,10 @@ contextBridge.exposeInMainWorld('customerAPI', {
   onState: (cb) => ipcRenderer.on('customer:state', (_e, state) => cb(state)),
   // Datos del negocio para la pantalla de espera
   getBusiness: () => ipcRenderer.invoke('customer:get-business'),
+  // La marca del addon (hueco `pantallaCliente`) cuando llega después de cargar.
+  onMarca: (cb) => ipcRenderer.on('customer:marca', (_e, marca) => cb(marca)),
+  // Silencio o sonido del video de espera, cuando la caja lo cambia.
+  onSonido: (cb) => ipcRenderer.on('customer:sonido', (_e, sonido) => cb(sonido)),
   /**
    * Lo que hace el CLIENTE en su pantalla: empezar, parar, girar.
    *

@@ -448,6 +448,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     customerDisplayOpen: (displayId) => invoke('customer-display:open', displayId),
     customerDisplayClose: () => invoke('customer-display:close'),
     customerDisplayState: (state) => invoke('customer-display:state', state),
+    // Hueco `pantallaCliente` del addon (o null): colores, video y personaje.
+    customerDisplayMarca: (marca) => invoke('customer-display:marca', marca),
+    // Sonido del video de espera: sin argumento lo lee; con booleano lo cambia.
+    customerDisplaySonido: (valor) => invoke('customer-display:sonido', valor),
     // La pantalla de cliente en una ventana normal, para probar sin segundo monitor.
     // Lo que el cliente pulsa en su pantalla llega aqui como intencion.
     onCustomerAction: (cb) => ipcRenderer.on('customer-display:action', (_e, a) => cb(a)),

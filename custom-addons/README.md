@@ -16,7 +16,7 @@ custom-addons/
 ## Cómo funciona
 
 1. El núcleo define **huecos** en `src/app/marca/marca.ts` (hoy: `mascota`,
-   `mascotaEnTouch`, `fondoTouch`, `tarjetaWallet`). Pregunta por el hueco, nunca por el cliente.
+   `mascotaEnTouch`, `fondoTouch`, `menuEnLinea`, `tarjetaWallet`, `pantallaCliente`). Pregunta por el hueco, nunca por el cliente.
 2. `scripts/addons.mjs` corre antes de cada build. Sin `WYBIX_ADDON` deja la app
    sin addon. Con él genera, **sin versionar**:
    - `src/app/marca/addons.generated.ts`: el import del addon;
@@ -68,7 +68,7 @@ su personaje.
 |---|---|---|
 | `wybix_idonut` | I Do Nut | mascota I DO NUT ME, mascota en Touch, logo como fondo de Touch, tarjeta del Club en Wallet |
 | `wybix_bjsuper` | B&J Super | mascota Carri, mascota en Touch, logo como fondo de Touch, menú en línea, tarjeta del Club en Wallet; Venta suelta de arranque |
-| `wybix_focus` | Focus Café | mascota Vasito, mascota en Touch, logo como fondo de Touch, menú en línea, tarjeta del Club en Wallet |
+| `wybix_focus` | Focus Café | mascota Vasito, mascota en Touch, logo como fondo de Touch, menú en línea, tarjeta del Club en Wallet, pantalla de cliente (fondo lima, Vasito y taza y cafetera de fondo) |
 
 ## Ajustes de comportamiento
 

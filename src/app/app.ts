@@ -12,6 +12,7 @@ import { SuscripcionAvisoComponent } from './licencia/suscripcion-aviso.componen
 
 import { WxVirtualKeyboardComponent } from './wx-virtual-keyboard/wx-virtual-keyboard.component';
 import { WxGuideLayerComponent } from './wx-guide/wx-guide-layer.component';
+import { ADDON } from './marca/addon';
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -28,6 +29,9 @@ export class App implements OnInit {
   constructor(public license: LicenseService, private caps: CapabilityService, autorizacion: AutorizacionService) {
     // Roles v2: el diálogo de PIN / aprobación del dueño para toda la caja.
     autorizacion.iniciar();
+    // La marca de la pantalla de cliente (hueco `pantallaCliente`). Electron
+    // valida las rutas y se la pasa a esa ventana, aunque se haya abierto antes.
+    void (window as any).electronAPI?.customerDisplayMarca?.(ADDON?.pantallaCliente ?? null);
     // Las alertas de toda la app, con Guide de esta sesión (y su cara cuando cambia la sesión).
     // Diferido: no entra al paquete inicial.
     const guia = inject(GuiaService);
