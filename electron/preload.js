@@ -285,6 +285,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // pantalla. No habilita ninguna operacion del gestor.
     esDemo: () => invoke("app:es-demo"),
     updateBusinessConfig: (p) => invoke('update-business-config', p),
+    // 0099: vender sin existencias para todo el negocio ({ enabled }).
+    venderSinExistencias: (p) => invoke('config:vender-sin-existencias', p),
     /* El logo del negocio: el MISMO que encabeza el ticket y la pantalla del
        cliente. Se manda ya redimensionado desde la pantalla -ahi hay canvas y
        aqui no- y el proceso principal solo valida y escribe. */

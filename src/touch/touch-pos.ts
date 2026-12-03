@@ -59,7 +59,8 @@ type Vista = 'menu' | 'cobro';
 
 interface Aviso {
   texto: string;
-  tipo: 'error' | 'ok';
+  /** 'aviso': se hizo, pero hay algo que saber (0099: quedó en negativo). */
+  tipo: 'error' | 'ok' | 'aviso';
 }
 
 /** 0091 · Una tarjeta de la cuadrícula: el producto o uno de sus paquetes. */
@@ -374,7 +375,7 @@ export class TouchPos implements OnInit, OnDestroy {
 
   /** El cartón completo a su precio: lo mismo que escanearlo en Retail. */
   tocarPack(p: MenuProduct, pack: PackVenta) {
-    if (this.disponibles(p) < pack.factor && this.hayCuenta(p)) {
+    if (this.disponibles(p) < pack.factor && this.hayCuenta(p) && !p.vende_sin_existencias) {
       this.mostrar(`No alcanzan ${pack.factor} ${p.base_uom || 'piezas'} para un ${pack.name}.`);
       return;
     }
@@ -622,7 +623,19 @@ export class TouchPos implements OnInit, OnDestroy {
     /* Venta Esencial: se vende lo vendible aunque no haya existencia (el
        inventario no se administra en ese modo). No cambia ningun producto. */
     if (this.licencia.ventaEsencial) return false;
+    /* 0099 · Vender sin existencias: se ofrece y se cobra; la caja avisa. */
+    if (p.vende_sin_existencias) return false;
     return p.available_units <= 0;
+  }
+
+  /** 0099 · Se va a vender más de lo que hay: se dice, sin detener la venta. */
+  private sinExistencias(p: MenuProduct, cuantas = 1): boolean {
+    return !!p.vende_sin_existencias && this.hayCuenta(p) && Number(p.available_units) < cuantas;
+  }
+  private avisoNegativo(p: MenuProduct): string {
+    return p.inventory_mode === 'RECIPE' && p.limita_nombre
+      ? `${p.product_name} agregado · falta ${p.limita_nombre}: quedará en negativo`
+      : `${p.product_name} agregado · sin existencias: quedará en negativo`;
   }
 
   /**
@@ -700,8 +713,9 @@ export class TouchPos implements OnInit, OnDestroy {
       this.granel.set({ p, precio: Number(this.commercial.catalogPrice(p.id, p.price) ?? p.price) });
       return;
     }
+    const negativo = this.sinExistencias(p);
     this.agregar(p, 1, [], null);
-    this.mostrar(`${p.product_name} agregado`, 'ok');
+    this.mostrar(negativo ? this.avisoNegativo(p) : `${p.product_name} agregado`, negativo ? 'aviso' : 'ok');
   }
 
   /** «¿Cuánto?» abierta para un producto a granel. */
@@ -711,8 +725,9 @@ export class TouchPos implements OnInit, OnDestroy {
     const g = this.granel();
     this.granel.set(null);
     if (!g || q == null) return;
+    const negativo = this.sinExistencias(g.p, q);
     this.agregar(g.p, q, [], null);
-    this.mostrar(`${g.p.product_name} agregado`, 'ok');
+    this.mostrar(negativo ? this.avisoNegativo(g.p) : `${g.p.product_name} agregado`, negativo ? 'aviso' : 'ok');
   }
 
   /** Toque largo o boton de opciones: abre la hoja aunque no sea obligatoria. */
@@ -766,8 +781,14 @@ export class TouchPos implements OnInit, OnDestroy {
    * no era 1 ni era mayor que la cuenta, asi que la segunda opcion del grupo
    * ni sustituia ni se anadia. Se quedaba bloqueado sin decir por que.
    */
+  /** Una opción sin existencia se ofrece igual si el producto de la hoja se vende sin existencias (0099). */
+  opcionAgotada(o: ModifierOption): boolean {
+    if (this.licencia.ventaEsencial || this.hoja()?.vende_sin_existencias) return false;
+    return o.available_units <= 0;
+  }
+
   alternarOpcion(g: ModifierGroup, o: ModifierOption) {
-    if (o.available_units <= 0 && !this.licencia.ventaEsencial) { this.mostrar(`${o.name} no está disponible`); return; }
+    if (this.opcionAgotada(o)) { this.mostrar(`${o.name} no está disponible`); return; }
     const tope = topeDeGrupo(g);
     this.seleccion.update(mapa => {
       const n = new Map(mapa);
@@ -857,6 +878,9 @@ export class TouchPos implements OnInit, OnDestroy {
    * si ESTA combinacion se puede preparar. Un latte puede estar disponible y
    * la leche de almendra que eligio el cliente estar agotada.
    */
+  /** 0099 · Lo que falta en la combinación de la hoja, si se vende sin existencias. */
+  private negativoDeLaHoja: string | null = null;
+
   private async alcanzaLaSeleccion(productId: number, opciones: SelectedOption[]): Promise<boolean> {
     const hosp = (window as any).wybix;
     if (typeof hosp?.catalog?.disponibilidad !== 'function') return true;
@@ -868,6 +892,8 @@ export class TouchPos implements OnInit, OnDestroy {
       const d = rs?.data;
       if (!rs?.success || !d) return true;
       if (Number(d.disponible) > 0) return true;
+      /* 0099 · Se vende sin existencias: se avisa al agregar, no se detiene. */
+      if (d.vende_sin_existencias) { this.negativoDeLaHoja = d.motivo || 'sin existencias'; return true; }
       this.mostrar(d.motivo || 'No hay existencias para esta combinación');
       return false;
     } catch (e) {
@@ -898,11 +924,14 @@ export class TouchPos implements OnInit, OnDestroy {
     // Con la seleccion completa se pregunta si ALCANZA, antes de meterla al
     // carrito. Asi el mensaje nombra el ingrediente que falta en vez de
     // fallar al cobrar con un error generico.
+    this.negativoDeLaHoja = null;
     this.alcanzaLaSeleccion(p.id, opciones).then(ok => {
       if (!ok) return;
+      const negativo = this.negativoDeLaHoja || (this.sinExistencias(p, this.cantidadHoja()) ? 'sin existencias' : null);
       this.agregar(p, this.cantidadHoja(), opciones, this.notaHoja().trim() || null);
       this.cerrarHoja();
-      this.mostrar(`${p.product_name} agregado`, 'ok');
+      if (negativo) this.mostrar(`${p.product_name} agregado · ${negativo === 'sin existencias' ? 'sin existencias' : negativo.replace(/.$/, '')}: quedará en negativo`, 'aviso');
+      else this.mostrar(`${p.product_name} agregado`, 'ok');
     });
   }
 

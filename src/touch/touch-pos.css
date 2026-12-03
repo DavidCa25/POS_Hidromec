@@ -292,6 +292,7 @@
   backdrop-filter: blur(2px);
 }
 .tp-card__estado--off { background: rgb(190 40 50 / 0.92); color: #fff; }
+.tp-card__estado--negativo { background: var(--wx-warning); color: #fff; }
 .tp-card__estado--low {
   min-width: 21px; text-align: center;
   background: var(--wx-warning-soft); color: var(--wx-warning-ink);
@@ -882,6 +883,8 @@
 @starting-style { .tp-aviso { transform: translateX(-50%) translateY(8px); } }
 .tp-aviso i { font-size: 19px; color: var(--wx-danger); }
 .tp-aviso.ok i { color: var(--wx-success); }
+/* 0099 · Se cobró sin existencias: no es error, pero hay que reponer o contar. */
+.tp-aviso.aviso i { color: var(--wx-warning); }
 
 /* ============================================================ ESTADOS VACIOS */
 .tp-estado {

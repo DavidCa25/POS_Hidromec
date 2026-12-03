@@ -156,9 +156,11 @@
                  existencias normales no habia forma de saber cuantas quedaban
                  sin ir a Inventario y dividir a mano. -->
             <span class="tp-card__estado tp-card__estado--off" *ngIf="agotado(t.p)">Agotado</span>
+            <!-- 0099 · Se vende sin existencias: no se apaga, pero se ve que no hay. -->
+            <span class="tp-card__estado tp-card__estado--negativo" *ngIf="!agotado(t.p) && hayCuenta(t.p) && t.p.available_units <= 0">Sin existencias</span>
             <span class="tp-card__estado"
                   [class.tp-card__estado--low]="pocas(t.p)"
-                  *ngIf="!agotado(t.p) && hayCuenta(t.p)">{{ disponibles(t.p) }}</span>
+                  *ngIf="!agotado(t.p) && hayCuenta(t.p) && t.p.available_units > 0">{{ disponibles(t.p) }}</span>
           </span>
 
           <span class="tp-card__txt">
@@ -475,8 +477,8 @@
           <div class="tp-opciones">
             <div class="tp-opcion-wrap" *ngFor="let o of g.options">
               <button type="button" class="tp-opcion" data-guide="touch-opcion" [attr.data-guide-clave]="o.name"
-                      [class.on]="elegido(g, o)" [class.off]="o.available_units <= 0"
-                      [disabled]="o.available_units <= 0"
+                      [class.on]="elegido(g, o)" [class.off]="opcionAgotada(o)"
+                      [disabled]="opcionAgotada(o)"
                       (click)="alternarOpcion(g, o)">
                 <span class="tp-opcion__n">{{ o.name }}</span>
                 <span class="tp-opcion__p" *ngIf="o.price_delta">+{{ o.price_delta | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
@@ -733,8 +735,8 @@
   </div>
 
   <!-- ============================================================= AVISO -->
-  <div class="tp-aviso" *ngIf="aviso() as a" [class.ok]="a.tipo === 'ok'" role="status">
-    <i class="ph" [class.ph-check-circle]="a.tipo === 'ok'" [class.ph-warning-circle]="a.tipo === 'error'" aria-hidden="true"></i>
+  <div class="tp-aviso" *ngIf="aviso() as a" [class.ok]="a.tipo === 'ok'" [class.aviso]="a.tipo === 'aviso'" role="status">
+    <i class="ph" [class.ph-check-circle]="a.tipo === 'ok'" [class.ph-warning-circle]="a.tipo === 'error'" [class.ph-warning]="a.tipo === 'aviso'" aria-hidden="true"></i>
     {{ a.texto }}
   </div>
 

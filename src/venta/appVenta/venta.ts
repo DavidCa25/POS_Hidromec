@@ -640,6 +640,7 @@ export class Venta implements OnInit, OnDestroy {
   /** El cartón completo, a su precio: lo mismo que escanear su código. */
   seleccionarPack(p: CatalogProduct, pack: PackVenta) {
     this.cart.addProduct(CatalogService.toPackLineSource(p, pack), pack.factor);
+    this.avisarSiQuedaEnNegativo(p);
     this.lastAddedProductId = p.id;
     this.lineaSeleccionada = null;
     this.showModalProductos = false;
@@ -1348,6 +1349,7 @@ export class Venta implements OnInit, OnDestroy {
     this.lastAddedProductId = p.id;
     this.lineaSeleccionada = null;
     this.showModalProductos = false;
+    this.avisarSiQuedaEnNegativo(p);
   }
 
   // ==================
@@ -1456,6 +1458,24 @@ export class Venta implements OnInit, OnDestroy {
    * puede pasar es que el cajero lea "no hay receta" cuando lo que falta es
    * leche de almendra.
    */
+  /**
+   * 0099 · Vender sin existencias. Un producto con inventario directo que ya
+   * pide más de lo que hay se agrega igual, pero se dice: la existencia
+   * quedará en negativo hasta la compra o el conteo. Las recetas lo dicen
+   * desde `avisarSiNoAlcanza`, que conoce el ingrediente.
+   */
+  private avisarSiQuedaEnNegativo(p: CatalogProduct) {
+    if (this.licencia.ventaEsencial || !p.vende_sin_existencias || p.inventory_mode !== 'DIRECT') return;
+    const hay = Number(p.available_units ?? p.stock ?? 0);
+    const pedidas = this.cart.lines().filter(l => l.productId === p.id).reduce((t, l) => t + Number(l.qty || 0), 0);
+    if (pedidas > hay) this.avisoNegativo(`${p.product_name}: hay ${Math.max(0, hay)} y llevas ${pedidas}. Quedará en negativo.`);
+  }
+
+  private avisoNegativo(texto: string) {
+    void Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: 'Sin existencias', text: texto,
+      timer: 3600, timerProgressBar: true, showConfirmButton: false });
+  }
+
   private async avisarSiNoAlcanza(p: CatalogProduct, opciones: SelectedOption[]): Promise<boolean> {
     // Venta Esencial: el inventario no se administra, se vende lo vendible.
     if (this.licencia.ventaEsencial) return false;
@@ -1469,6 +1489,8 @@ export class Venta implements OnInit, OnDestroy {
       const d = rs?.data;
       if (!rs?.success || !d) return false;
       if (Number(d.disponible) > 0) return false;
+      /* 0099 · Se vende sin existencias: se avisa y se sigue. */
+      if (d.vende_sin_existencias) { this.avisoNegativo(`${p.product_name}: ${d.motivo || 'sin existencias'}`); return false; }
 
       await Swal.fire({
         icon: 'warning',
@@ -2249,6 +2271,7 @@ export class Venta implements OnInit, OnDestroy {
     if (!p && !c) { await this.catalog.load(true); c = carton(); p = c ? undefined : buscar(); }
     if (c) {
       this.cart.addProduct(CatalogService.toPackLineSource(c.product, c.pack), c.pack.factor);
+      this.avisarSiQuedaEnNegativo(c.product);
       this.lastAddedProductId = c.product.id;
       this.lineaSeleccionada = null;
       return;

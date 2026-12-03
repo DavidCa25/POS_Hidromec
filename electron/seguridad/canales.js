@@ -268,6 +268,8 @@ const EXIGE = {
   'users:set-permissions': CONFIGURACION_ADMINISTRAR,
   'modules:set': CONFIGURACION_ADMINISTRAR,
   'update-business-config': CONFIGURACION_ADMINISTRAR,
+  // 0099: vender sin existencias cambia lo que la caja deja cobrar.
+  'config:vender-sin-existencias': CONFIGURACION_ADMINISTRAR,
   /* Escribe un archivo en la carpeta de datos y cambia la marca que sale en
      cada ticket y en la pantalla del cliente. No es una preferencia visual. */
   'ticket:guardar-logo': CONFIGURACION_ADMINISTRAR,

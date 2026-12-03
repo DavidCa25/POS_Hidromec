@@ -39,6 +39,10 @@ export interface CatalogProduct {
    * y pintarlo como disponibilidad era enganoso.
    */
   available_units?: number;
+  /** 0099 · Se cobra aunque no alcance (casilla del producto o del negocio). */
+  vende_sin_existencias?: boolean;
+  /** La casilla del producto: null = lo que diga el negocio. */
+  sell_without_stock?: boolean | null;
   base_uom?: string;
   /** Que ingrediente limita una receta, y cuanto pide por unidad. */
   limita_nombre?: string | null;

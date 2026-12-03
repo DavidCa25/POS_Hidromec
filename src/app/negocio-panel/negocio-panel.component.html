@@ -53,6 +53,23 @@
     </div>
 </section>
 
+<section class="wx-set" data-guide="negocio-sin-existencias">
+    <header class="wx-set__head"><i class="ph ph-package"></i><h3>Cuando se acaba un producto</h3></header>
+    <div class="wx-set__body">
+  <div class="wx-choice-list" role="radiogroup" aria-label="Cuando se acaba un producto">
+    <label class="wx-choice" *ngFor="let o of opcionesSinExistencias" [class.is-on]="venderSinExistencias === o.valor">
+      <input type="radio" name="vender_sin_existencias" [value]="o.valor" [(ngModel)]="venderSinExistencias" [disabled]="cargando">
+      <span class="wx-choice__ic"><i class="ph ph-{{ o.icono }}"></i></span>
+      <span class="wx-choice__txt">
+        <b>{{ o.titulo }}</b>
+        <small>{{ o.desc }}</small>
+      </span>
+    </label>
+  </div>
+  <div class="hint">Aplica a los productos con inventario. Cada producto puede decir otra cosa desde su ficha en Inventario.</div>
+    </div>
+</section>
+
 <section class="wx-set">
     <header class="wx-set__head"><i class="ph ph-receipt"></i><h3>Ticket</h3></header>
     <div class="wx-set__body">

@@ -83,7 +83,14 @@ interface ProductForm {
    * de texto vacio pidiendo atencion en cada alta.
    */
   tieneCodigoBarras: boolean;
+  /**
+   * 0099 · Si se sigue vendiendo cuando no alcanza la existencia. 'NEGOCIO' =
+   * lo que diga Configuración > Negocio (NULL en la base).
+   */
+  ventaSinExistencias: VentaSinExistencias;
 }
+
+type VentaSinExistencias = 'NEGOCIO' | 'SI' | 'NO';
 
 /** Valores con los que nace un producto Retail: identicos a los de antes. */
 const CONTROL_RETAIL = {
@@ -92,6 +99,7 @@ const CONTROL_RETAIL = {
   baseUom: 'pza',
   allowDecimalQty: false,
   tieneCodigoBarras: false,
+  ventaSinExistencias: 'NEGOCIO' as VentaSinExistencias,
 };
 
 interface CategoryRow { id: number; namee: string; }
@@ -504,6 +512,21 @@ export class Inventario {
   /** El stock fisico solo tiene sentido cuando el producto se cuenta. */
   get capturaStock(): boolean { return this.form.inventoryMode === 'DIRECT'; }
 
+  /* ---- 0099 · Vender sin existencias ---- */
+  /** Lo que dice Configuración > Negocio; se lee al abrir Inventario. */
+  negocioVendeSinExistencias = false;
+  /** Solo pregunta quien se vende y lleva existencias: NONE siempre se vende. */
+  get preguntaSinExistencias(): boolean { return this.form.sellable && this.form.inventoryMode !== 'NONE'; }
+  get opcSinExistencias(): WxOpcion[] {
+    return [
+      { valor: 'NEGOCIO', etiqueta: `Lo que diga el negocio (hoy: ${this.negocioVendeSinExistencias ? 'seguir vendiendo' : 'dejar de vender'})` },
+      { valor: 'SI', etiqueta: 'Seguir vendiendo, queda en negativo' },
+      { valor: 'NO', etiqueta: 'Dejar de vender' },
+    ];
+  }
+  /** Un stock que ya está en negativo se guarda tal cual; escribir uno nuevo en negativo, no. */
+  get stockMinimo(): number { return this.editingProductId ? Math.min(0, this.stockAntesDeEditar) : 0; }
+
   /**
    * Nombre de la unidad en la que se guarda el stock.
    *
@@ -829,6 +852,7 @@ export class Inventario {
   }
 
   async ngOnInit() {
+    void this.cargarPoliticaSinExistencias();
     await this.consultarInventario();
     await this.cargarCategorias();
     await this.cargarMarcas();
@@ -1058,6 +1082,13 @@ export class Inventario {
     }
   }
 
+  private async cargarPoliticaSinExistencias() {
+    try {
+      const c = await (window as any).electronAPI?.getConfig?.();
+      this.negocioVendeSinExistencias = !!(c?.data ?? c)?.sell_without_stock;
+    } catch { /* sin dato: se muestra «dejar de vender», que es lo de siempre */ }
+  }
+
   async addProduct() {
     try {
       const { brand, category, partNumber, name, price, stock } = this.form;
@@ -1081,7 +1112,8 @@ export class Inventario {
         // Sin la casilla marcada se manda NULL: el contrato de `bar_code`
         // ya admite ausencia, no hace falta nada nuevo.
         this.form.tieneCodigoBarras ? (this.form.barCode || null) : null,
-        { ...(this.controlDelProducto() ?? {}), iva_exento: this.form.tasaIva === 0 && !!this.form.ivaExento }
+        { ...(this.controlDelProducto() ?? {}), iva_exento: this.form.tasaIva === 0 && !!this.form.ivaExento,
+          sell_without_stock: this.form.ventaSinExistencias }
       );
 
       if (result?.success) {
@@ -1196,6 +1228,7 @@ export class Inventario {
         tasa_iva: this.form.tasaIva ?? 0.16,
         iva_exento: this.form.tasaIva === 0 && !!this.form.ivaExento,
         ...this.controlDelProducto('snake'),
+        sell_without_stock: this.form.ventaSinExistencias,
         /* El costo solo viaja si quien lo ve lo cambió (el canal vuelve a exigir VER_COSTOS). */
         ...(this.veCostos && this.costoCaptura != null && this.costoCaptura >= 0
             && Math.abs(this.costoCaptura - Math.round((this.costoProducto ?? -1) * 100) / 100) > 0.004 ? { cost: this.costoCaptura } : {}),
@@ -1296,6 +1329,7 @@ export class Inventario {
       allowDecimalQty: !!item?.allow_decimal_qty,
       // Si ya tiene codigo, la casilla nace marcada y el campo visible.
       tieneCodigoBarras: !!String(item?.bar_code ?? '').trim(),
+      ventaSinExistencias: (item as any)?.sell_without_stock == null ? 'NEGOCIO' : ((item as any).sell_without_stock ? 'SI' : 'NO'),
     };
     this.limpiarImagen();
     this.presentacionStock = null;
