@@ -3113,6 +3113,17 @@
       "checksum": "b0978a26f3fd6d6c"
     },
     {
+      "nombre": "sp_set_product_sell_without_stock",
+      "tipo": "SQL_STORED_PROCEDURE",
+      "archivo": "sql/procedures/inventory/sp_set_product_sell_without_stock.sql",
+      "origen": "repo:sql/procedures/inventory/sp_set_product_sell_without_stock.sql",
+      "critico": false,
+      "clasificacion": "current",
+      "checksum": "7f8fc9de998478b5",
+      "ausenteEnBase": true,
+      "nota": "migracion 0099: falta aplicarla a Wybix_Production"
+    },
+    {
       "nombre": "sp_set_professional_schedule",
       "tipo": "SQL_STORED_PROCEDURE",
       "archivo": "sql/procedures/servicios/sp_set_professional_schedule.sql",
@@ -3129,6 +3140,17 @@
       "critico": false,
       "clasificacion": "current",
       "checksum": "25343a51e3e081f1"
+    },
+    {
+      "nombre": "sp_set_sell_without_stock",
+      "tipo": "SQL_STORED_PROCEDURE",
+      "archivo": "sql/procedures/setup/sp_set_sell_without_stock.sql",
+      "origen": "repo:sql/procedures/setup/sp_set_sell_without_stock.sql",
+      "critico": false,
+      "clasificacion": "current",
+      "checksum": "c82fbd700285b03d",
+      "ausenteEnBase": true,
+      "nota": "migracion 0099: falta aplicarla a Wybix_Production"
     },
     {
       "nombre": "sp_set_service_professionals",
@@ -3869,12 +3891,12 @@
     ],
     "resumen": {
       "tablas": 185,
-      "columnas": 1847,
+      "columnas": 1849,
       "pk": 185,
       "unicas": 25,
       "foraneas": 228,
       "chequeos": 210,
-      "predeterminados": 430,
+      "predeterminados": 431,
       "indices": 175
     },
     "objetos": [
@@ -4093,14 +4115,14 @@
         "tipo": "TABLE",
         "archivo": "sql/schema/tables/business_config.sql",
         "origen": "Wybix_Production",
-        "columnas": 15,
+        "columnas": 16,
         "pk": "PK__business__3213E83FD0E9EE33",
         "unicas": 0,
         "foraneas": 0,
         "chequeos": 1,
-        "predeterminados": 5,
+        "predeterminados": 6,
         "indices": 0,
-        "checksum": "b0c8f085c98df53a"
+        "checksum": "b03106649f78b79c"
       },
       {
         "nombre": "business_modules",
@@ -5213,14 +5235,14 @@
         "tipo": "TABLE",
         "archivo": "sql/schema/tables/products.sql",
         "origen": "Wybix_Production",
-        "columnas": 27,
+        "columnas": 28,
         "pk": "PK__products__3213E83F91119FC8",
         "unicas": 1,
         "foraneas": 3,
         "chequeos": 1,
         "predeterminados": 12,
         "indices": 1,
-        "checksum": "fd5de82854813da1"
+        "checksum": "0b87ffe60df2dc0b"
       },
       {
         "nombre": "professional_schedules",
