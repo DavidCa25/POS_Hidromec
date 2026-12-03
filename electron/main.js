@@ -1047,10 +1047,36 @@ function pickDisplay(displayId) {
     const found = all.find(d => d.id === displayId);
     if (found) return found;
   }
-  // Por defecto: el primer monitor que NO sea el principal
-  const primary = screen.getPrimaryDisplay();
-  return all.find(d => d.id !== primary.id) || primary;
+  // Por defecto: el primer monitor que NO sea el de la caja
+  const caja = monitorDeLaCaja();
+  return all.find(d => d.id !== caja.id) || caja;
 }
+
+/** El monitor donde esta la ventana del POS (o el principal, si aun no hay). */
+function monitorDeLaCaja() {
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) return screen.getDisplayMatching(mainWindow.getBounds());
+  } catch { /* sin ventana todavia */ }
+  return screen.getPrimaryDisplay();
+}
+
+/**
+ * La pantalla de cliente es para el SEGUNDO monitor. Abierta en el principal
+ * tapa la caja a pantalla completa y sin marco: con un solo monitor, o con
+ * el monitor guardado desconectado, quien cobra se quedaba frente al video
+ * del negocio sin poder llegar al POS (paso en un arranque, antes de la
+ * licencia y el acceso). Tampoco donde esta la ventana del POS, aunque
+ * Windows no lo marque como principal. Para verla con un solo monitor esta la vista
+ * previa, que es una ventana corriente.
+ *
+ * Las pruebas e2e (WYBIX_E2E=1, sin empaquetar) corren con un monitor y
+ * necesitan la ventana real: solo ellas pueden abrirla en el principal.
+ */
+function esMonitorPrincipal(disp) {
+  return !!disp && (disp.id === screen.getPrimaryDisplay().id || disp.id === monitorDeLaCaja().id);
+}
+const pantallaEnPrincipalPermitida = () => process.env.WYBIX_E2E === '1' && !app.isPackaged
+  && process.env.WYBIX_E2E_PANTALLA_PRINCIPAL !== '0';
 
 /**
  * Lo ultimo que se mando. Existe para que una ventana que llega tarde no se
@@ -1102,6 +1128,10 @@ function openCustomerDisplay(displayId) {
   try {
     watchDisplays();
     const disp = pickDisplay(displayId);
+    if (esMonitorPrincipal(disp) && !pantallaEnPrincipalPermitida()) {
+      if (customerWindow && !customerWindow.isDestroyed()) customerWindow.close();
+      return { ok: false, error: 'Solo hay un monitor. Conecta la pantalla del cliente o usa la vista previa.' };
+    }
     if (customerWindow && !customerWindow.isDestroyed()) {
       customerWindow.setBounds(disp.bounds);
       customerWindow.show();
@@ -1203,7 +1233,13 @@ function autoOpenCustomerDisplay() {
   try {
     const cfg = loadDeviceConfig();
     const cd = cfg.customerDisplay || {};
-    if (cd.enabled) openCustomerDisplay(cd.displayId ?? null);
+    if (!cd.enabled) return;
+    // Al arrancar, nunca sobre la caja: sin segundo monitor, no se abre.
+    if (esMonitorPrincipal(pickDisplay(cd.displayId ?? null)) && !pantallaEnPrincipalPermitida()) {
+      console.log('[pantalla cliente] sin segundo monitor: no se abre al arrancar');
+      return;
+    }
+    openCustomerDisplay(cd.displayId ?? null);
   } catch (e) { console.error('autoOpenCustomerDisplay:', e); }
 }
 

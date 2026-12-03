@@ -201,5 +201,16 @@ check(/\*ngIf="display\.hayVideo\(\)"/.test(touch) && /\*ngIf="pantallaCliente\.
 check(/aria-pressed/.test(touch.slice(touch.indexOf('touch-sonido-pantalla'), touch.indexOf('touch-sonido-pantalla') + 400)),
   'y dice si esta activo a un lector de pantalla');
 
+// ===================================================================
+seccion('8. Nunca sobre la caja');
+
+check(/esMonitorPrincipal\(disp\) && !pantallaEnPrincipalPermitida\(\)/.test(main),
+  'abrirla en el monitor principal se rechaza',
+  'a pantalla completa y sin marco, tapa el POS');
+const auto = main.slice(main.indexOf('function autoOpenCustomerDisplay'), main.indexOf('function autoOpenCustomerDisplay') + 600);
+check(/esMonitorPrincipal\(pickDisplay/.test(auto), 'al arrancar, sin segundo monitor no se abre sola',
+  'paso: el video del negocio encima de todo, antes de la licencia y el acceso');
+check(/WYBIX_E2E === '1' && !app\.isPackaged/.test(main), 'el permiso para el principal es solo de las e2e, sin empaquetar');
+
 console.log(`\nRESULTADO: ${fallos.length ? `${fallos.length} FALLO(S) de ${ok + fallos.length}` : `OK (${ok} comprobaciones)`}`);
 process.exit(fallos.length ? 1 : 0);
