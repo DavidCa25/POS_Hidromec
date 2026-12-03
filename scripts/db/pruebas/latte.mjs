@@ -327,6 +327,28 @@ try {
     'sin registrar movimiento de inventario: es un cambio de tipo, no un ajuste contado',
     'la UI avisa y pide confirmacion antes de llegar aqui');
 
+  seccion('9. Receta <-> sin inventario conserva la receta');
+  // Quien pasa el Latte a "sin inventario" y luego lo regresa a receta no
+  // tiene que volver a capturarla. Mientras es NONE nadie la lee.
+  const cambiarModo = (modo) => q(`EXEC dbo.sp_update_product @product_id=${latte}, @nombre=N'Latte', @precio=55,
+       @stock=0, @numero_parte=N'BEB-LATTE', @inventory_mode='${modo}';`);
+  const lineasLatte = () => Number(escalar(`
+    SELECT COUNT(*) FROM dbo.recipe_lines rl JOIN dbo.recipes r ON r.id = rl.recipe_id WHERE r.product_id = ${latte};`));
+  cambiarModo('NONE');
+  check(lineasLatte() === 4, 'pasar el Latte a NONE no borra sus cuatro lineas', `${lineasLatte()} lineas`);
+  const antesNone = { cafe: stock(cafe), leche: stock(leche) };
+  vender(1);
+  check(stock(cafe) === antesNone.cafe && stock(leche) === antesNone.leche,
+    'como NONE se vende sin descontar ingredientes: la receta guardada no se lee');
+  cambiarModo('RECIPE');
+  check(lineasLatte() === 4, 'de vuelta a RECIPE la receta sigue ahi');
+  vender(1);
+  check(stock(cafe) === antesNone.cafe - 18 && stock(leche) === antesNone.leche - 250,
+    'y la siguiente venta vuelve a descontar 18 g y 250 ml', `${stock(cafe)} / ${stock(leche)}`);
+  const aDirecto = falla(`EXEC dbo.sp_update_product @product_id=${latte}, @nombre=N'Latte', @precio=55,
+       @stock=0, @numero_parte=N'BEB-LATTE', @inventory_mode='DIRECT';`, 'recetas');
+  check(aDirecto.ok, 'pasarlo a DIRECT con recetas sigue prohibido', aDirecto.error?.slice(0, 80));
+
 } catch (e) {
   fallos++;
   console.log(`\n   FALLA  ${e.message}`);

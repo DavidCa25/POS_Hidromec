@@ -10,9 +10,13 @@ GO
 -- Conserva la logica original de bar_code.
 -- Update: + inventory_mode, sellable, base_uom, allow_decimal_qty, cost.
 --   NULL conserva el valor actual. Guardas de un solo nivel: un producto que
---   ya es ingrediente no puede volverse RECIPE; una RECIPE con recetas no
---   puede dejar de serlo sin borrarlas; la unidad base no cambia de
+--   ya es ingrediente no puede volverse RECIPE; la unidad base no cambia de
 --   dimension mientras haya recetas que consuman el producto.
+-- Update: RECIPE <-> NONE conserva las recetas. Mientras el producto es NONE
+--   nadie las lee (venta, disponibilidad y catalogo miran inventory_mode) y al
+--   volver a RECIPE se usan otra vez, sin configurarlas de nuevo. Pasar a
+--   DIRECT con recetas sigue prohibido: un DIRECT puede volverse ingrediente
+--   y la receta quedaria de dos niveles.
 -- =============================================
 CREATE OR ALTER PROCEDURE [dbo].[sp_update_product]
     @product_id INT,
@@ -60,12 +64,7 @@ BEGIN
                 RAISERROR('Este producto es ingrediente de una receta o modificador: no puede convertirse en receta.', 16, 1);
                 RETURN;
             END
-            IF @modo_actual = 'RECIPE' AND EXISTS (SELECT 1 FROM dbo.recipes WHERE product_id = @product_id)
-            BEGIN
-                RAISERROR('Este producto tiene recetas. Eliminalas antes de cambiar su tipo de inventario.', 16, 1);
-                RETURN;
-            END
-            IF @modo_actual <> 'DIRECT' AND @inventory_mode = 'DIRECT' AND EXISTS (SELECT 1 FROM dbo.recipes WHERE product_id = @product_id)
+            IF @inventory_mode = 'DIRECT' AND EXISTS (SELECT 1 FROM dbo.recipes WHERE product_id = @product_id)
             BEGIN
                 RAISERROR('Este producto tiene recetas. Eliminalas antes de cambiar su tipo de inventario.', 16, 1);
                 RETURN;

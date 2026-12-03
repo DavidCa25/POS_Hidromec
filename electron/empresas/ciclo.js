@@ -7,8 +7,8 @@
  * en línea, el Club, los avisos de WhatsApp, el Local Host, los respaldos, el
  * arriendo de la caja— y memorias de lo que leyó de la base: la configuración
  * del negocio, los módulos encendidos, la política de aprobaciones. Si uno solo
- * sigue vivo con lo de la empresa anterior, sube las ventas de Los Pachoncitos
- * con la credencial de B&J Super o le enseña a un cajero los módulos de otra.
+ * sigue vivo con lo de la empresa anterior, sube las ventas de una empresa con
+ * la credencial de otra o le enseña a un cajero los módulos de otra.
  *
  * Por eso el cambio es un CICLO, no una lista de pasos repartida por main.js:
  *

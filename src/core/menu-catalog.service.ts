@@ -168,6 +168,9 @@ export class MenuCatalogService {
       tasa_iva: p.tasa_iva != null ? Number(p.tasa_iva) : null,
       inventory_mode: (p.inventory_mode ?? 'DIRECT') as InventoryMode,
       limita_nombre: p.limita_nombre ?? null,
+      /* 0099 · Vender sin existencias: la casilla del producto y lo que resulta con la del negocio. */
+      vende_sin_existencias: !!p.vende_sin_existencias,
+      sell_without_stock: p.sell_without_stock == null ? null : !!p.sell_without_stock,
       limita_stock: p.limita_stock != null ? Number(p.limita_stock) : null,
       limita_uom: p.limita_uom ?? null,
       limita_necesita: p.limita_necesita != null ? Number(p.limita_necesita) : null,

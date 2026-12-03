@@ -384,6 +384,9 @@ export class CatalogService {
       // mostrando lo mismo que mostraba antes, no un cero nuevo.
       available_units: r.available_units != null ? Number(r.available_units) : Number(r.stock ?? 0),
       limita_nombre: r.limita_nombre ?? null,
+      /* 0099 · Vender sin existencias: la casilla del producto y lo que resulta con la del negocio. */
+      vende_sin_existencias: !!r.vende_sin_existencias,
+      sell_without_stock: r.sell_without_stock == null ? null : !!r.sell_without_stock,
       limita_stock: r.limita_stock != null ? Number(r.limita_stock) : null,
       limita_uom: r.limita_uom ?? null,
       limita_necesita: r.limita_necesita != null ? Number(r.limita_necesita) : null,

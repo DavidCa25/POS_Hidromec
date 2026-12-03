@@ -348,7 +348,7 @@
                error mas facil de cometer y el mas dificil de ver despues. -->
           <label>Stock <span class="prod-unidad" *ngIf="unidadDeStock && !presentacionStock">en {{ unidadDeStock }}</span></label>
           <div class="prod-stock">
-            <input type="number" step="0.01" name="stock" data-guide="producto-stock" data-teclado="QUANTITY" [(ngModel)]="form.stock" min="0" required class="my-1 mr-sm-2" placeholder="1">
+            <input type="number" step="0.01" name="stock" data-guide="producto-stock" data-teclado="QUANTITY" [(ngModel)]="form.stock" [min]="stockMinimo" required class="my-1 mr-sm-2" placeholder="1">
             <!-- "Tengo 12 cajas de un litro": se escribe 12, se elige la caja
                  y se guardan 12000 ml. En la base el stock sigue siendo
                  siempre unidad base, que es lo que consumen las recetas. -->
@@ -358,6 +358,14 @@
           </div>
           <small class="prod-ayuda" *ngIf="equivalenciaStock">{{ equivalenciaStock }}</small>
           <small class="prod-ayuda" *ngIf="!equivalenciaStock && ayudaDeStock">{{ ayudaDeStock }}</small>
+        </div>
+
+        <!-- 0099 · Si la caja sigue cobrando cuando no alcanza la existencia.
+             En una receta se pregunta por el platillo, no por sus insumos. -->
+        <div *ngIf="preguntaSinExistencias" data-guide="producto-sin-existencias">
+          <label>Cuando se acaba</label>
+          <wx-select name="ventaSinExistencias" [(ngModel)]="form.ventaSinExistencias" [opciones]="opcSinExistencias"></wx-select>
+          <small class="prod-ayuda" *ngIf="form.ventaSinExistencias === 'SI' || (form.ventaSinExistencias === 'NEGOCIO' && negocioVendeSinExistencias)">La caja avisa y cobra; la existencia se corrige con la compra o el conteo.</small>
         </div>
 
         <!-- ===== CONTROL DEL PRODUCTO (solo alimentos y bebidas) =====

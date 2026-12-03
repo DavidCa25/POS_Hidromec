@@ -85,6 +85,8 @@ asignar('purchases', [
 
 asignar('inventory', [
   'sp_add_product', 'sp_update_product', 'sp_delete_product', 'sp_reactivate_product',
+  // 0099: la excepcion de un producto a «vender sin existencias».
+  'sp_set_product_sell_without_stock',
   'sp_get_active_products', 'sp_get_product_by_id', 'sp_add_brand', 'sp_add_categories',
   'sp_get_brands', 'sp_get_categories', 'sp_dead_products', 'sp_reorder_suggestions',
   // 0090: el pedido sugerido, por proveedor.
@@ -288,6 +290,8 @@ asignar('reports', ['sp_get_profit_overview', 'sp_get_weekly_profit',
 asignar('setup', [
   'sp_setup_inicial', 'sp_setup_status', 'sp_add_register', 'sp_set_register_active',
   'sp_get_registers', 'sp_get_business_config', 'sp_update_business_config',
+  // 0099: vender sin existencias, para todo el negocio.
+  'sp_set_sell_without_stock',
   // Arriendo de caja (una caja, un equipo). Viven aqui, junto al resto del
   // catalogo de cajas, y no en un dominio propio: son la misma familia.
   'sp_register_lease_touch', 'sp_register_claim', 'sp_register_release',

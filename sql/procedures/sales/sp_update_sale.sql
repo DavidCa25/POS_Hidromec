@@ -117,6 +117,9 @@ BEGIN
       JOIN dbo.products p WITH (UPDLOCK, HOLDLOCK) ON p.id = d.product_id
       WHERE d.stock_change < 0
         AND p.stock < ABS(d.stock_change)
+        /* 0099: el producto que se vende sin existencias puede quedar en negativo. */
+        AND COALESCE(p.sell_without_stock,
+                     (SELECT TOP 1 bc.sell_without_stock FROM dbo.business_config bc ORDER BY bc.id), 0) = 0
     )
     BEGIN
       RAISERROR('No hay stock suficiente para aumentar cantidades en la venta.',16,1);

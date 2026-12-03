@@ -21,6 +21,7 @@ CREATE TABLE dbo.business_config (
     ticket_footer NVARCHAR(300) COLLATE Modern_Spanish_CI_AS NULL,
     business_profile NVARCHAR(20) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT DF_business_config_business_profile DEFAULT ('RETAIL'),
     loyalty_enabled BIT NOT NULL CONSTRAINT DF_business_config_loyalty_enabled DEFAULT ((0)),
+    sell_without_stock BIT NOT NULL CONSTRAINT DF_business_config_sell_without_stock DEFAULT ((0)),
     PRIMARY KEY CLUSTERED (id)
 );
 END;

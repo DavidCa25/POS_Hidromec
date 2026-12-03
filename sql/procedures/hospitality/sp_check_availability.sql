@@ -86,6 +86,12 @@ BEGIN
     DECLARE @modo NVARCHAR(10), @recipe_id INT;
     SELECT @modo = inventory_mode, @recipe_id = recipe_id FROM #ef_lineas WHERE line_no = 1;
 
+    /* 0099 · Si este producto se vende aunque no alcance: su casilla o la del
+       negocio. La pantalla avisa y sigue; la venta lo vuelve a decidir. */
+    DECLARE @vse BIT = (SELECT CAST(COALESCE(p.sell_without_stock,
+                                    (SELECT TOP 1 bc.sell_without_stock FROM dbo.business_config bc ORDER BY bc.id), 0) AS BIT)
+                          FROM dbo.products p WHERE p.id = @product_id);
+
     /* Un producto con receta y sin receta resoluble no es "cero disponible":
        es que falta configurarlo, o falta elegir el tamano. Se distingue. */
     IF @modo = 'RECIPE' AND @recipe_id IS NULL
@@ -102,7 +108,8 @@ BEGIN
                                      JOIN dbo.modifier_groups g ON g.id = mo.group_id AND g.role = 'SIZE')
                        THEN N'Falta elegir el tamano: la receta depende de el.'
                    ELSE N'El tamano elegido no tiene receta.'
-               END AS motivo;
+               END AS motivo,
+               CAST(0 AS BIT) AS vende_sin_existencias;
         RETURN;
     END
 
@@ -112,7 +119,8 @@ BEGIN
         SELECT CAST(999999 AS INT) AS disponible, CAST(1 AS BIT) AS hay_receta,
                CAST(NULL AS INT) AS limita_product_id, CAST(NULL AS NVARCHAR(100)) AS limita_nombre,
                CAST(NULL AS DECIMAL(18,6)) AS limita_necesita, CAST(NULL AS DECIMAL(12,2)) AS limita_stock,
-               CAST(NULL AS NVARCHAR(10)) AS limita_uom, CAST(NULL AS NVARCHAR(200)) AS motivo;
+               CAST(NULL AS NVARCHAR(10)) AS limita_uom, CAST(NULL AS NVARCHAR(200)) AS motivo,
+               @vse AS vende_sin_existencias;
         RETURN;
     END
 
@@ -136,7 +144,8 @@ BEGIN
         p.base_uom AS limita_uom,
         CASE WHEN (ISNULL(p.stock, 0) + ISNULL(vs.extra, 0)) < t.necesita
              THEN CONCAT(N'No hay suficiente ', p.nombre, N' para preparar esta combinacion.')
-             ELSE NULL END AS motivo
+             ELSE NULL END AS motivo,
+        @vse AS vende_sin_existencias
     FROM (SELECT product_id, SUM(qty_per_unit) AS necesita
             FROM #ef_requerimientos GROUP BY product_id) t
     JOIN dbo.products p ON p.id = t.product_id

@@ -483,6 +483,58 @@ const CATALOGO_COMIDA: Forma[] = [];
   const puntos = (c: string, lista: number[][], r = 2.5): Trazo[] => lista.map(([x, y]) => E(x, y, r, r * 1.5, c));
   const SEMILLAS = [[80, 92], [96, 84], [112, 92], [86, 110], [106, 112], [96, 126], [74, 116], [118, 116]];
 
+  /* ---- Desayunos de cafetería: piezas compartidas por sus variantes ---- */
+  /** Totopo: triángulo girado `a` radianes, aplanado por la perspectiva del plato. */
+  const totopo = (x: number, y: number, s: number, a: number, c = DORADO): Trazo => {
+    const p = [0, 1, 2].map(i => { const t = a + i * 2.094; return `${(x + s * Math.cos(t)).toFixed(1)} ${(y + s * Math.sin(t) * 0.72).toFixed(1)}`; });
+    return P(`M${p[0]}L${p[1]}L${p[2]}z`, c);
+  };
+  /** Chilaquiles: plato, totopos, salsa, crema, queso, cebolla y cilantro; `encima` va al centro. */
+  const chilaquiles = (salsa: string, encima: Trazo[] = []): Trazo[] => plato([
+    ...[[60, 112, 0.3], [80, 100, 1.4], [104, 98, 2.6], [128, 108, 0.9], [70, 128, 2.2], [120, 128, 1.8], [96, 132, 0.2]]
+      .map(([x, y, a]) => totopo(x, y, 20, a, DORADO_OSCURO)),
+    P('M56 116q4-22 40-24t40 22q-2 20-40 20t-40-18z', salsa),
+    ...[[54, 104, 0.6], [138, 102, 2.0], [60, 132, 1.1], [134, 130, 2.9], [96, 140, 0.4], [84, 94, 2.4], [114, 94, 1.0]]
+      .map(([x, y, a]) => totopo(x, y, 14, a)),
+    L('M66 110l10 6 10-6 10 6 10-6 10 6 10-6', BLANCO, 4),
+    ...[[74, 122], [100, 124], [118, 118], [88, 108]].map(([x, y]) => R(x - 3, y - 3, 7, 6, CREMA, 1.5)),
+    E(80, 116, 5, 3, LILA), E(80, 116, 2.5, 1.4, salsa), E(112, 128, 5, 3, LILA), E(112, 128, 2.5, 1.4, salsa),
+    ...puntos(VERDE_OSCURO, [[92, 118], [124, 112], [70, 112], [104, 132]], 2),
+    ...encima,
+  ]);
+  const SALSA_VERDE = 'hsl(100 50% 46%)', SALSA_ROJA = 'hsl(6 68% 46%)';
+  const huevoEstrellado = (x: number, y: number, s = 1): Trazo[] => [P(`M${x - 24 * s} ${y}q2-14 16-14 6-6 14-2 16 2 18 12q2 12-14 14-12 4-24 0-12-6-10-12z`, BLANCO), C(x + 1 * s, y - 2 * s, 8 * s, AMARILLO)];
+  /** Sándwich de perfil: pan, capas de relleno (de arriba hacia abajo) y pan. */
+  const sandwich = (capas: [string, 'hoja' | 'loncha' | 'queso' | 'untado'][], pan = DORADO_CLARO, corteza = DORADO): Trazo[] => {
+    const t: Trazo[] = [R(38, 128, 116, 22, corteza, 8), R(42, 128, 108, 16, pan, 6)];
+    let y = 126;
+    for (const [c, tipo] of [...capas].reverse()) {
+      if (tipo === 'hoja') { t.push(L(`M38 ${y - 3}q10 -8 20 0t20 0 20 0 20 0 20 0 20 0`, c, 8)); y -= 8; }
+      else if (tipo === 'queso') { t.push(R(40, y - 8, 112, 8, c, 2), P(`M58 ${y}l6 10 6-10zM118 ${y}l5 8 5-8z`, c)); y -= 8; }
+      else if (tipo === 'untado') { t.push(P(`M40 ${y}q0-12 12-12h88q12 0 12 12z`, c)); y -= 12; }
+      else { t.push(R(40, y - 8, 112, 8, c, 3)); y -= 8; }
+    }
+    t.push(P(`M38 ${y}q0-36 58-38 58 2 58 38z`, corteza), P(`M44 ${y}q2-28 52-30 50 2 52 30z`, pan));
+    return t;
+  };
+  /** Pan tostado rebanado, con lo que lleva encima. */
+  const toast = (encima: Trazo[]): Trazo[] => [P('M48 150V86q0-30 26-30 6-10 22-10t22 10q26 0 26 30v64z', DORADO), P('M56 144V88q0-24 22-24 4-8 18-8t18 8q22 0 22 24v56z', CREMA), ...encima];
+  /** Wrap cortado en dos: se ve el corte con sus capas. */
+  const wrap = (capas: string[]): Trazo[] => {
+    const t: Trazo[] = [];
+    for (const [x, y, h] of [[70, 76, 70], [122, 96, 54]]) {
+      t.push(P(`M${x - 26} ${y}h52v${h}q-26 10-52 0z`, 'hsl(42 62% 80%)'), L(`M${x - 20} ${y + 24}q20 6 40 0M${x - 20} ${y + 44}q20 6 40 0`, 'hsl(36 50% 66%)', 3));
+      t.push(E(x, y, 26, 11, 'hsl(40 55% 70%)'), E(x, y, 22, 9, 'hsl(42 62% 86%)'));
+      capas.forEach((c, i) => t.push(E(x + (i % 2 ? 2 : -2), y, 18 - i * 5, 7.5 - i * 2, c)));
+    }
+    return t;
+  };
+  /** Cuerno: cinco gajos sobre un arco, del extremo al centro. */
+  const cuerno = (y0 = 0): Trazo[] => {
+    const g: [number, number, number, number, number][] = [[42, 122, 10, 15, -1.0], [150, 122, 10, 15, 1.0], [66, 108, 16, 22, -0.55], [126, 108, 16, 22, 0.55], [96, 102, 22, 25, 0]];
+    return g.flatMap(([x, y, rx, ry, r]) => [E(x, y + y0, rx + 2, ry + 2, DORADO_OSCURO, r), E(x, y + y0, rx, ry, DORADO, r)]);
+  };
+
   /* --- frutas --- */
   FR('manzana', 'manzana|manzana roja|manzanas|manzana red', () => [...redonda(ROJO, { r: 40 }), C(118, 106, 40, ROJO)], 0);
   FR('manzana_verde', 'manzana verde|manzana golden|manzana amarilla', () => [...redonda(VERDE_CLARO, { r: 40 }), C(118, 106, 40, VERDE_CLARO)], 90);
@@ -581,7 +633,10 @@ const CATALOGO_COMIDA: Forma[] = [];
   const concha = (cubierta: string) => () => [P('M40 124q0-62 56-62t56 62z', cubierta), P('M40 124h112q0 12-12 12H52q-12 0-12-12z', DORADO), L('M60 104q36-30 72 0M70 86q26-16 52 0M54 118q42-22 84 0', 'rgba(255,255,255,.5)', 5)];
   PN('concha', 'concha|conchas|concha de vainilla|pan dulce|concha blanca', concha('hsl(42 70% 88%)'));
   PN('concha_chocolate', 'concha de chocolate|concha chocolate|concha rellena', concha('hsl(20 45% 35%)'), 24);
-  PN('cuerno', 'cuerno|croissant|cuernito|cuernos|croissant de mantequilla', () => [P('M36 120q30-70 60-62 30-8 60 62-20-10-30-6-14-30-30-30t-30 30q-10-4-30 6z', DORADO), L('M66 84l10 30M96 62v44M126 84l-10 30', DORADO_OSCURO, 3)]);
+  PN('cuerno', 'cuerno|croissant|cuernito|cuernos|croissant de mantequilla', () => cuerno());
+  PN('cuerno_relleno', 'croissant de jamon|croissant de huevo|croissant relleno|croissant de pavo|cuerno relleno|cuerno de jamon|croissant sandwich', () => [
+    ...cuerno(-10).slice(0, 8), L('M40 120q56 20 112 0', VERDE, 9), L('M44 126q52 16 104 0', 'hsl(350 60% 72%)', 7), L('M50 131q46 12 92 0', AMARILLO, 5),
+    ...cuerno(-10).slice(8), P('M38 132q58 30 116 0q-6 18-58 20t-58-20z', DORADO)]);
   PN('oreja', 'oreja|orejas|palmera|palmeras|hojaldre', () => [P('M96 140c-40-10-60-40-44-64 14-20 40-10 40 10 0-20 26-30 40-10 16 24-4 54-36 64z', DORADO), L('M96 136V82M70 90q10 16 26 20M122 90q-10 16-26 20', DORADO_CLARO, 4)]);
   PN('rol_canela', 'rol de canela|roles de canela|cinnamon roll|rollo de canela|caracol|caracoles', () => [C(96, 106, 48, DORADO), L('M96 106m-6 0a6 6 0 1 1 12 0a14 14 0 1 1-28 0a22 22 0 1 1 44 0a30 30 0 1 1-60 0', CAFE_CLARO, 5), P('M60 80q20-14 40-4t40 0', 'none'), L('M64 76q16-10 32 0t32 0', BLANCO, 5)], 30);
   PN('bisquet', 'bisquet|bisquets|biscuit|scone|panecillo', () => [R(52, 76, 88, 70, DORADO, 22), R(52, 76, 88, 26, 'hsl(28 70% 48%)', 18), R(52, 114, 88, 4, DORADO_CLARO)]);
@@ -623,7 +678,10 @@ const CATALOGO_COMIDA: Forma[] = [];
   PN('gelatina', 'gelatina|gelatinas|gelatina de leche|gelatina de agua|gelatina mosaico|jello', () => [P('M54 146l8-70q34-12 68 0l8 70z', 'hsl(345 70% 60%)'), P('M62 76q34-12 68 0l-2 12q-32-10-64 0z', 'hsl(345 70% 72%)'), ...[[80, 112], [104, 104], [96, 128], [116, 126]].map(([x, y]) => R(x, y, 12, 12, 'rgba(255,255,255,.55)', 3)), E(96, 148, 52, 6, GRIS_CLARO)], 345);
   PN('arroz_leche', 'arroz con leche|arroz con leche y canela|pudin|pudin de chia|budin de arroz|natillas', () => [P('M48 94h96q-4 56-48 56T48 94z', BLANCO), E(96, 94, 48, 12, CREMA), ...puntos(CAFE_CLARO, [[80, 92], [100, 96], [112, 90]], 2), L('M104 92l30-30', CAFE_CLARO, 5)], 40);
   PN('crepa', 'crepa|crepas|crepe|crepas dulces|crepa de nutella|crepa de cajeta|crepa de fresa', () => [P('M40 140l56-90 56 90z', DORADO_CLARO), P('M58 112l38-62 38 62z', DORADO), L('M66 120l60-4', 'hsl(20 45% 30%)', 6), C(80, 100, 6, ROJO), C(112, 102, 6, ROJO)], 36);
-  PN('waffle', 'waffle|waffles|wafle|gofre|waffle belga', () => [C(96, 104, 52, DORADO), ...[-30, -10, 10, 30].flatMap(d => [L(`M${96 + d} 56v96`, DORADO_OSCURO, 3), L(`M48 ${104 + d}h96`, DORADO_OSCURO, 3)]), E(104, 90, 14, 8, BLANCO)], 36);
+  PN('waffle', 'waffle|waffles|wafle|gofre|waffle belga', () => [
+    E(96, 140, 62, 14, BLANCO), R(44, 60, 104, 80, DORADO_OSCURO, 14), R(46, 58, 100, 78, DORADO, 13),
+    ...[0, 1, 2, 3].flatMap(f => [0, 1, 2, 3].map(c => R(54 + c * 22, 65 + f * 17, 16, 12, 'hsl(34 70% 46%)', 3))),
+    R(84, 84, 24, 16, AMARILLO_CLARO, 3), C(64, 72, 7, 'hsl(345 65% 45%)'), C(126, 76, 7, 'hsl(255 35% 40%)'), C(132, 122, 7, 'hsl(345 65% 45%)'), C(118, 128, 6, 'hsl(255 35% 40%)')], 36);
   PN('hotcakes', 'hot cakes|hotcakes|hot cake|pancake|pancakes|panqueques|hotcakes con miel', () => [E(96, 150, 60, 10, GRIS_CLARO), E(96, 138, 50, 12, DORADO), E(96, 124, 50, 12, DORADO_CLARO), E(96, 110, 50, 12, DORADO), E(96, 96, 50, 12, DORADO_CLARO), R(84, 80, 24, 14, CREMA, 3), P('M56 96q8 30 16 0q10 26 22 6', 'hsl(28 70% 40%)')]);
   PN('helado_cono', 'helado|helados|cono|cono de helado|nieve|nieve de garrafa|helado de vainilla|bola de helado|gelato', () => helado([CREMA, 'hsl(345 70% 80%)']), 340);
   PN('helado_chocolate', 'helado de chocolate|nieve de chocolate|helado doble|helado triple', () => helado(['hsl(20 45% 35%)', 'hsl(20 45% 45%)', 'hsl(20 45% 30%)']), 22);
@@ -647,8 +705,11 @@ const CATALOGO_COMIDA: Forma[] = [];
   F('enchiladas_verdes', 'enchiladas|enchiladas verdes|entomatadas|enchiladas suizas|enchiladas de pollo', () => plato([R(52, 100, 88, 16, 'hsl(48 70% 72%)', 8), R(52, 118, 88, 16, 'hsl(48 70% 72%)', 8), P('M50 100q46-16 92 0v34q-46 10-92 0z', 'hsl(100 50% 48%)'), L('M60 108q36 8 72 0', BLANCO, 5), C(78, 98, 5, 'hsl(320 40% 70%)')]), { tono: 100 });
   F('enchiladas_rojas', 'enchiladas rojas|enchiladas potosinas|enfrijoladas|enmoladas|papadzules', () => plato([R(52, 100, 88, 16, 'hsl(48 70% 72%)', 8), R(52, 118, 88, 16, 'hsl(48 70% 72%)', 8), P('M50 100q46-16 92 0v34q-46 10-92 0z', ROJO), L('M60 108q36 8 72 0', BLANCO, 5)]), { tono: 4 });
   F('mole', 'mole|mole en pasta|mole poblano|mole negro|pollo en mole|mole rojo|pipian|mole verde', () => plato([E(96, 116, 40, 18, 'hsl(10 50% 28%)'), E(90, 112, 18, 10, 'hsl(36 50% 70%)'), ...puntos(CREMA, [[80, 106], [104, 110], [96, 120], [114, 118]], 2)]), { tono: 12 });
-  F('chilaquiles_verdes', 'chilaquiles|chilaquiles verdes|chilaquiles con pollo|chilaquiles con huevo', () => plato([...[[70, 112], [90, 104], [112, 110], [80, 124], [104, 124], [122, 120]].map(([x, y]) => P(`M${x - 12} ${y + 6}l12-18 12 18z`, DORADO)), E(96, 116, 44, 10, 'hsl(100 50% 48%)'), L('M70 110q26 8 52 0', BLANCO, 4), C(88, 104, 4, 'hsl(320 40% 70%)')]), { tono: 100 });
-  F('chilaquiles_rojos', 'chilaquiles rojos|chilaquiles divorciados|chilaquiles con chorizo', () => plato([...[[70, 112], [90, 104], [112, 110], [80, 124], [104, 124], [122, 120]].map(([x, y]) => P(`M${x - 12} ${y + 6}l12-18 12 18z`, DORADO)), E(96, 116, 44, 10, ROJO), L('M70 110q26 8 52 0', BLANCO, 4)]), { tono: 4 });
+  F('chilaquiles_verdes', 'chilaquiles|chilaquiles verdes|chilaquiles sencillos', () => chilaquiles(SALSA_VERDE), { tono: 100 });
+  F('chilaquiles_rojos', 'chilaquiles rojos|chilaquiles divorciados|chilaquiles con chorizo', () => chilaquiles(SALSA_ROJA), { tono: 4 });
+  F('chilaquiles_huevo', 'chilaquiles con huevo|chilaquiles con 2 huevos|chilaquiles con dos huevos|chilaquiles con huevo estrellado', () => chilaquiles(SALSA_VERDE, huevoEstrellado(100, 110)), { tono: 52 });
+  F('chilaquiles_pollo', 'chilaquiles con pollo|chilaquiles de pollo|chilaquiles con pollo deshebrado', () => chilaquiles(SALSA_VERDE, ['M80 104q8-4 14 2', 'M98 100q8 2 12 8', 'M86 114q10-2 16 4', 'M104 116q6-6 14-2', 'M92 106l10 4'].map(d => L(d, 'hsl(36 55% 82%)', 4))), { tono: 96 });
+  F('chilaquiles_carne', 'chilaquiles con arrachera|chilaquiles con carne|chilaquiles con cecina|chilaquiles con bistec|chilaquiles con carne asada', () => chilaquiles(SALSA_VERDE, [[82, 104, -0.3], [100, 110, 0.2], [114, 102, -0.1]].map(([x, y, r]) => E(x, y, 13, 5, 'hsl(16 42% 30%)', r))), { tono: 16 });
   F('pozole', 'pozole|pozole rojo|pozole blanco|pozole verde|menudo|pancita|mondongo', () => plato([E(96, 96, 50, 11, ROJO), ...puntos(BLANCO, [[76, 94], [92, 98], [108, 94], [118, 98], [84, 100]], 3), E(110, 92, 8, 4, VERDE_CLARO)], { honda: true }), { tono: 0 });
   F('caldo', 'caldo|caldo de pollo|caldo de res|consome de res|consome de birria|caldo tlalpeno|cocido|puchero|sopa de verduras|caldo de mariscos|caldo de camaron', () => plato([E(96, 96, 50, 11, 'hsl(44 70% 62%)'), C(80, 94, 6, NARANJA), C(104, 96, 6, VERDE_CLARO), E(116, 92, 8, 4, 'hsl(36 50% 82%)')], { honda: true }), { tono: 44, empaque: 'consome' });
   F('sopa', 'sopa|sopas|sopa de tortilla|sopa azteca|sopa de fideo|sopa de lentejas|crema de|crema de elote|crema de champinones|sopa de frijol|sopa del dia', () => plato([E(96, 96, 50, 11, 'hsl(16 70% 50%)'), L('M76 92l14-4M98 96l14-6', DORADO, 4), C(110, 92, 5, 'hsl(40 30% 92%)')], { honda: true }), { tono: 16 });
@@ -661,8 +722,22 @@ const CATALOGO_COMIDA: Forma[] = [];
   F('tostada_ceviche', 'tostada de ceviche|tostada de atun|tostada de camaron|tostada de marlin|tostada de pulpo', () => [...tostada(['hsl(40 30% 92%)', 'hsl(100 55% 62%)', ROJO]), E(110, 94, 14, 6, 'hsl(80 50% 60%)', 0.2)], { tono: 190 });
   F('chile_relleno', 'chile relleno|chiles rellenos|chile en nogada|chiles en nogada|rajas con crema', () => plato([P('M56 116q20-30 70-20 18 6 14 22-40 18-84-2z', 'hsl(36 70% 58%)'), L('M122 96l14-14', VERDE_OSCURO, 5), E(96, 128, 30, 6, ROJO)]), { tono: 100 });
   F('torta', 'torta|tortas|torta de milanesa|torta cubana|torta ahogada|torta de jamon|torta de pierna|guajolota|pambazo relleno|lonche', () => [P('M40 98q0-30 56-30t56 30z', DORADO), L('M42 106q12 8 24 0t24 0 24 0 24 0 24 0', VERDE, 8), R(42, 110, 108, 10, 'hsl(350 50% 70%)', 2), R(42, 120, 108, 8, AMARILLO, 2), P('M40 128h112q0 18-18 18H58q-18 0-18-18z', DORADO)], { tono: 36 });
-  F('sandwich', 'sandwich|sandwiches|sandwich de jamon|club sandwich|sandwich club|panini|sandwich de pollo|emparedado|sandwich mixto|cuernito relleno', () => [P('M40 96l56-34 56 34z', DORADO_CLARO), L('M42 104q12 8 24 0t24 0 24 0 24 0 24 0', VERDE, 8), R(42, 108, 108, 10, 'hsl(350 60% 70%)', 2), R(42, 118, 108, 8, AMARILLO, 2), P('M40 128h112l-6 20H46z', DORADO)], { tono: 40 });
-  F('wrap', 'wrap|wraps|wrap de pollo|tortilla rellena|rollito|rollo de pollo', () => [R(52, 60, 44, 96, 'hsl(44 60% 82%)', 22), R(96, 66, 44, 90, 'hsl(44 60% 78%)', 22), E(74, 62, 20, 8, VERDE), E(118, 68, 20, 8, ROJO)], { tono: 44 });
+  F('sandwich', 'sandwich|sandwiches|sandwich de jamon|club sandwich|sandwich club|panini|sandwich de pollo|emparedado|sandwich mixto|cuernito relleno', () => sandwich([[VERDE, 'hoja'], [ROJO, 'loncha'], [AMARILLO, 'queso'], ['hsl(350 60% 72%)', 'loncha']]), { tono: 40 });
+  F('sandwich_huevo', 'sandwich de huevo|sandwich de huevo con jamon|sandwich de desayuno|egg sandwich', () => sandwich([[VERDE, 'hoja'], [BLANCO, 'loncha'], [AMARILLO, 'loncha'], [BLANCO, 'loncha']]), { tono: 50 });
+  F('sandwich_atun', 'sandwich de atun|sandwich de ensalada de atun|tuna sandwich', () => sandwich([[VERDE, 'hoja'], ['hsl(32 38% 72%)', 'untado']]), { tono: 32 });
+  F('grilled_cheese', 'grilled cheese|sandwich de queso|sandwich de queso derretido|queso fundido en pan', () => [...sandwich([['hsl(44 95% 58%)', 'queso']], DORADO, DORADO_OSCURO), L('M60 86l-10 10M84 80l-14 14M108 80l-14 14M132 86l-12 12', 'hsl(30 60% 36%)', 4)], { tono: 44 });
+  F('toast_atun', 'toast|toast de atun|toast de atun al chipotle|pan tostado con atun', () => toast([P('M58 92q8-14 38-14t38 14q4 26-6 40-32 8-64 0-10-14-6-40z', 'hsl(30 40% 72%)'), ...puntos(SALSA_ROJA, [[78, 96], [104, 90], [118, 112], [86, 120]], 3), ...puntos(VERDE, [[94, 106], [70, 112], [112, 126]], 2)]), { tono: 30 });
+  F('toast_aguacate', 'avocado toast|toast de aguacate|pan con aguacate|pan tostado con aguacate', () => toast([P('M58 94q8-14 38-14t38 14q4 24-6 38-32 8-64 0-10-14-6-38z', 'hsl(80 50% 52%)'), ...[70, 86, 102, 118].map(x => E(x, 106, 6, 18, 'hsl(78 55% 66%)', 0.25)), ...puntos('hsl(20 10% 30%)', [[80, 94], [110, 120]], 1.6)]), { tono: 80 });
+  F('banh_mi', 'banh mi|banh mi de cerdo|banh mi de pollo|sandwich vietnamita', () => [
+    P('M26 122q0-14 16-14h108q16 0 16 14v4q-4 20-24 20H50q-24 0-24-24z', DORADO), L('M40 116q12-8 22 0t22 0 22 0 22 0 22 0', 'hsl(10 55% 52%)', 9),
+    ...[50, 70, 90, 110, 130, 146].map(x => L(`M${x} 108l10-10`, NARANJA, 3)), L('M38 102q10-6 20 0t20 0 20 0 20 0 20 0 20 0', VERDE, 6),
+    P('M30 98q6-34 40-36h64q30 2 32 36z', DORADO), L('M66 74l14-8M96 70l14-8M126 74l14-8', DORADO_CLARO, 5)], { tono: 22 });
+  F('wrap', 'wrap|wraps|wrap de pollo|tortilla rellena|rollo de pollo', () => wrap([VERDE, 'hsl(36 60% 74%)', ROJO]), { tono: 44 });
+  F('wrap_huevo', 'wrap de huevo|wrap de huevo con tocino|wrap de desayuno|wrap de huevo con jamon', () => wrap([VERDE, AMARILLO, 'hsl(4 55% 48%)']), { tono: 48 });
+  F('rollitos_vietnamitas', 'rollitos vietnamitas|rollos vietnamitas|spring rolls|rollitos de papel arroz|rollito|rollitos frescos', () => {
+    const rollo = (x: number, y: number): Trazo[] => [R(x, y, 100, 36, 'hsl(40 30% 86%)', 18), R(x + 12, y + 7, 32, 22, 'hsl(100 45% 56%)', 9), R(x + 40, y + 9, 26, 18, 'hsl(352 62% 70%)', 9), R(x + 62, y + 7, 26, 22, 'hsl(26 80% 60%)', 9), L(`M${x + 18} ${y + 6}h64`, 'hsl(40 30% 94%)', 3)];
+    return [...rollo(36, 78), ...rollo(48, 108), C(146, 146, 16, BLANCO), C(146, 146, 11, 'hsl(18 70% 42%)')];
+  }, { tono: 100 });
   F('hamburguesa', 'hamburguesa|hamburguesas|burger|hamburguesa sencilla|hamburguesa clasica|hamburguesa con queso|cheeseburger|hamburguesa con papas', () => [P('M44 96q0-50 52-50t52 50z', DORADO), C(76, 70, 3, CREMA), C(100, 62, 3, CREMA), C(118, 76, 3, CREMA), L('M42 104q14 10 27 0t27 0 27 0 27 0', VERDE, 9), R(42, 108, 108, 10, AMARILLO, 3), R(40, 118, 112, 16, CAFE, 8), P('M44 136h104q0 18-18 18H62q-18 0-18-18z', DORADO)], { tono: 34 });
   F('hamburguesa_doble', 'hamburguesa doble|doble carne|hamburguesa triple|burger doble|hamburguesa especial|hamburguesa hawaiana', () => [P('M44 86q0-46 52-46t52 46z', DORADO), L('M42 92q14 10 27 0t27 0 27 0 27 0', VERDE, 8), R(40, 96, 112, 14, CAFE, 7), R(42, 110, 108, 8, AMARILLO, 3), R(40, 118, 112, 14, CAFE, 7), R(42, 132, 108, 6, ROJO, 3), P('M44 138h104q0 16-18 16H62q-18 0-18-16z', DORADO)], { tono: 30 });
   F('hamburguesa_pollo', 'hamburguesa de pollo|chicken burger|hamburguesa crispy|sandwich de pollo crujiente', () => [P('M44 96q0-50 52-50t52 50z', DORADO), L('M42 104q14 10 27 0t27 0 27 0 27 0', VERDE, 9), P('M38 110q58-14 116 0l-4 22q-54 8-108 0z', 'hsl(36 75% 55%)'), P('M44 136h104q0 18-18 18H62q-18 0-18-18z', DORADO)], { tono: 38 });

@@ -72,6 +72,9 @@ BEGIN
         p.category_id,
         c.namee             AS category_name,
         p.inventory_mode,
+        /* 0099 · NULL = lo que diga el negocio. vende_sin_existencias ya lo resuelve. */
+        p.sell_without_stock,
+        CAST(COALESCE(p.sell_without_stock, (SELECT TOP 1 bc.sell_without_stock FROM dbo.business_config bc ORDER BY bc.id), 0) AS BIT) AS vende_sin_existencias,
         p.base_uom,
         p.allow_decimal_qty,
         p.image_version,

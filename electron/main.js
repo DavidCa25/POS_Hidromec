@@ -2076,6 +2076,32 @@ ipcMain.handle('update-business-config', sesion.proteger('update-business-config
   }
 }));
 
+/* 0099 · Vender sin existencias, para todo el negocio. Cada producto puede
+   decir otra cosa desde su ficha (sp-update-product). */
+ipcMain.handle('config:vender-sin-existencias', sesion.proteger('config:vender-sin-existencias', async (_e, payload = {}) => {
+  try {
+    const pool = await poolPromise;
+    const r = await pool.request()
+      .input('enabled', sql.Bit, payload?.enabled ? 1 : 0)
+      .execute('sp_set_sell_without_stock');
+    businessConfig = null; // getConfig vuelve a leerlo
+    return { success: true, enabled: !!r.recordset?.[0]?.sell_without_stock };
+  } catch (e) {
+    console.error('config:vender-sin-existencias:', e);
+    return { success: false, error: e.message };
+  }
+}));
+
+/** 0099 · La excepcion del producto: 'NEGOCIO' (NULL), 'SI' (1) o 'NO' (0). */
+async function guardarVentaSinExistencias(pool, productId, valor) {
+  if (valor === undefined) return;
+  const bit = valor === 'SI' ? 1 : valor === 'NO' ? 0 : null;
+  await pool.request()
+    .input('product_id', sql.Int, productId)
+    .input('valor', sql.Bit, bit)
+    .execute('sp_set_product_sell_without_stock');
+}
+
 // Formas de pago (config local por caja)
 function paymentsConfigPath() { return ambito.ruta('payments-config.json'); }
 function defaultPayments() { return { efectivo: true, tarjeta: true, transferencia: true, credito: true, terminal_mp: true }; }
@@ -2456,6 +2482,8 @@ ipcMain.handle('sp-add-product', sesion.proteger('sp-add-product', async (event,
             .input('allow_decimal_qty', sql.Bit, control?.allow_decimal_qty == null ? null : (control.allow_decimal_qty ? 1 : 0))
             .input('cost', sql.Decimal(14, 4), control?.cost ?? null)
             .execute('sp_add_product');
+        const nuevoId = Number(result.recordset?.[0]?.id ?? 0);
+        if (nuevoId > 0) await guardarVentaSinExistencias(pool, nuevoId, control?.sell_without_stock);
  
         return {
             success: true,
@@ -2542,7 +2570,7 @@ ipcMain.handle('sp-update-product', sesion.proteger('sp-update-product', async (
     if (!Number.isFinite(productId) || productId <= 0) return { success: false, error: 'product_id invalido.' };
     if (!nombre) return { success: false, error: 'El nombre es obligatorio.' };
     if (!Number.isFinite(precio) || precio < 0) return { success: false, error: 'Precio invalido.' };
-    if (!Number.isFinite(stock) || stock < 0) return { success: false, error: 'Stock invalido.' };
+    if (!Number.isFinite(stock)) return { success: false, error: 'Stock invalido.' };
  
     const pool = await poolPromise;
     /* ROLES V2. La ficha la edita quien mantiene el catalogo (el Operador
@@ -2555,6 +2583,11 @@ ipcMain.handle('sp-update-product', sesion.proteger('sp-update-product', async (
     const antes = (await pool.request().input('id', sql.Int, productId)
       .query('SELECT nombre, price, stock, inventory_mode FROM dbo.products WHERE id = @id;')).recordset?.[0];
     if (antes && payload?.stock == null) stock = Number(antes.stock) || 0;   // sin dato: se respeta la existencia
+    /* 0099 · Vendido sin existencias, el stock puede estar en negativo. Se
+       guarda tal cual si nadie lo cambió; escribir un negativo a mano, no. */
+    if (stock < 0 && !(antes && Math.abs(Number(antes.stock || 0) - stock) < 0.0001)) {
+      return { success: false, error: 'La existencia no puede capturarse en negativo.' };
+    }
     let ajusteAutorizado = null;
     const cambiaExistencia = antes && String(antes.inventory_mode || '').toUpperCase() !== 'RECIPE'
       && Math.abs(Number(antes.stock || 0) - stock) > 0.0001;
@@ -2615,6 +2648,7 @@ ipcMain.handle('sp-update-product', sesion.proteger('sp-update-product', async (
     req.input('cost', sql.Decimal(14, 4), costoPermitido);
 
     await req.execute('sp_update_product');
+    await guardarVentaSinExistencias(pool, productId, payload?.sell_without_stock);
 
     if (antes) {
       if (ajusteAutorizado) {

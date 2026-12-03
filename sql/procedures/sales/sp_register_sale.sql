@@ -664,9 +664,22 @@ BEGIN
         INNER LOOP JOIN dbo.products AS p WITH (UPDLOCK, HOLDLOCK) ON p.id = n.product_id
         OPTION (FORCE ORDER);
 
+        /* 0099 · Vender sin existencias. Un faltante solo detiene la venta si
+           alguna linea que lo consume es de un producto que no se vende sin
+           existencias. Decide el producto VENDIDO (el Latte, no la leche):
+           su casilla, o la del negocio si la suya esta en NULL. */
+        DECLARE @vse_negocio BIT = ISNULL((SELECT TOP 1 sell_without_stock FROM dbo.business_config ORDER BY id), 0);
         DECLARE @pid INT = NULL, @stk DECIMAL(12,2), @rq DECIMAL(14,4), @pname NVARCHAR(100);
-        SELECT TOP 1 @pid = product_id, @stk = stock, @rq = qty, @pname = nombre
-        FROM #stk WHERE stock < qty ORDER BY product_id;
+        SELECT TOP 1 @pid = s.product_id, @stk = s.stock, @rq = s.qty, @pname = s.nombre
+        FROM #stk s
+        WHERE s.stock < s.qty
+          AND EXISTS (SELECT 1
+                        FROM #req r
+                        JOIN #lines l ON l.line_no = r.line_no
+                        JOIN dbo.products v ON v.id = l.product_id
+                       WHERE r.product_id = s.product_id
+                         AND COALESCE(v.sell_without_stock, @vse_negocio) = 0)
+        ORDER BY s.product_id;
 
         IF @pid IS NOT NULL AND ISNULL(@venta_esencial, 0) = 0
         BEGIN

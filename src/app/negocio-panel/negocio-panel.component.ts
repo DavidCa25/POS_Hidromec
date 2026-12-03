@@ -41,6 +41,14 @@ export class NegocioPanelComponent implements OnInit {
         { valor: 'HOSPITALITY', titulo: 'Alimentos y bebidas', desc: 'Cafetería, panadería, heladería, comida rápida. Además de productos, vende recetas que descuentan ingredientes.', icono: 'coffee' },
     ];
 
+    /* 0099 · Vender sin existencias, para todo el negocio. */
+    venderSinExistencias = false;
+    private venderSinExistenciasAntes = false;
+    readonly opcionesSinExistencias: { valor: boolean; titulo: string; desc: string; icono: string }[] = [
+        { valor: false, titulo: 'Dejar de vender', desc: 'Si no alcanza la existencia, la caja no cobra ese producto.', icono: 'prohibit' },
+        { valor: true, titulo: 'Seguir vendiendo', desc: 'La caja avisa y cobra. La existencia queda en negativo hasta la siguiente compra o conteo.', icono: 'arrow-circle-right' },
+    ];
+
     constructor(private drawer: ConfigDrawerService) {}
 
     async ngOnInit() {
@@ -56,6 +64,7 @@ export class NegocioPanelComponent implements OnInit {
                 ticket_footer: c.ticket_footer ?? '',
                 business_profile: CapabilityService.parseBusiness(c.business_profile),
             };
+            this.venderSinExistencias = this.venderSinExistenciasAntes = !!c.sell_without_stock;
             const g = await this.api?.negocioGiro?.();
             this.girosPorPerfil = g?.data?.opciones ?? {};
             this.giro = g?.data?.giro ?? '';
@@ -87,6 +96,11 @@ export class NegocioPanelComponent implements OnInit {
             const valido = this.opcionesGiro.some(o => o.valor === this.giro) ? this.giro : '';
             const rg = await this.api?.negocioGiroGuardar?.({ giro: valido || null });
             if (rg && !rg.success) throw new Error(rg.error || 'No se pudo guardar el giro.');
+            if (this.venderSinExistencias !== this.venderSinExistenciasAntes) {
+                const rv = await this.api?.venderSinExistencias?.({ enabled: this.venderSinExistencias });
+                if (!rv?.success) throw new Error(rv?.error || 'No se pudo guardar qué pasa cuando se acaba un producto.');
+                this.venderSinExistenciasAntes = this.venderSinExistencias;
+            }
             // El menu y las pantallas leen las capacidades de aqui: refrescar.
             await this.caps.load(true);
             await Swal.fire({ icon: 'success', title: 'Datos guardados', timer: 1200, showConfirmButton: false });

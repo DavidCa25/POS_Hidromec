@@ -68,6 +68,7 @@ su personaje.
 |---|---|---|
 | `wybix_idonut` | I Do Nut | mascota I DO NUT ME, mascota en Touch, logo como fondo de Touch, tarjeta del Club en Wallet |
 | `wybix_bjsuper` | B&J Super | mascota Carri, mascota en Touch, logo como fondo de Touch, menú en línea, tarjeta del Club en Wallet; Venta suelta de arranque |
+| `wybix_focus` | Focus Café | mascota Vasito, mascota en Touch, logo como fondo de Touch, menú en línea, tarjeta del Club en Wallet |
 
 ## Ajustes de comportamiento
 

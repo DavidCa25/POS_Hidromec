@@ -161,6 +161,12 @@
 /* ================================================================ CATEGORIAS */
 .tp-cats {
   display: flex; flex-direction: column; gap: 6px;
+  min-height: 0; overflow: hidden;
+}
+/* La lista es lo único que se desplaza; mascota y ofertas se quedan abajo. */
+.tp-cats__lista {
+  flex: 1 1 auto; min-height: 0;
+  display: flex; flex-direction: column; gap: 6px;
   overflow-y: auto; overscroll-behavior: contain;
   padding-right: 2px;
 }
@@ -266,7 +272,9 @@
 }
 /* Con foto manda la imagen: nada de fondo compitiendo. */
 .tp-card__media.con-foto { background: var(--wx-sunken); }
-.tp-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* La foto se ve COMPLETA (contain), con aire alrededor: un café recortado por
+   arriba y por abajo no se reconoce, y cada cliente sube fotos de otra medida. */
+.tp-card__media img { width: 100%; height: 100%; object-fit: contain; padding: 6px; box-sizing: border-box; display: block; }
 
 /* Sin foto: su ilustración (wx-ilustracion) llena el mosaico como lo haría la foto. */
 .tp-card__ilu { position: absolute; inset: 0; }
@@ -284,6 +292,7 @@
   backdrop-filter: blur(2px);
 }
 .tp-card__estado--off { background: rgb(190 40 50 / 0.92); color: #fff; }
+.tp-card__estado--negativo { background: var(--wx-warning); color: #fff; }
 .tp-card__estado--low {
   min-width: 21px; text-align: center;
   background: var(--wx-warning-soft); color: var(--wx-warning-ink);
@@ -493,7 +502,8 @@
   color: var(--wx-accent-text); font-size: 22px;
   overflow: hidden;
 }
-.tp-hoja__media img, .tp-hoja__media wx-ilustracion { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tp-hoja__media wx-ilustracion { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tp-hoja__media img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .tp-hoja__head h3 { margin: 0; font-size: var(--wx-text-lg); font-weight: 650; letter-spacing: -0.01em; }
 .tp-hoja__head p {
   margin: 2px 0 0; color: var(--wx-text-muted);
@@ -873,6 +883,8 @@
 @starting-style { .tp-aviso { transform: translateX(-50%) translateY(8px); } }
 .tp-aviso i { font-size: 19px; color: var(--wx-danger); }
 .tp-aviso.ok i { color: var(--wx-success); }
+/* 0099 · Se cobró sin existencias: no es error, pero hay que reponer o contar. */
+.tp-aviso.aviso i { color: var(--wx-warning); }
 
 /* ============================================================ ESTADOS VACIOS */
 .tp-estado {
@@ -1013,12 +1025,13 @@ button.tp-dinero__campo{border:0;text-align:left;color:var(--wx-text)}
 :host-context(html.dark) .tp-main--marca { background-image: var(--tp-fondo-oscuro); }
 /* La mascota ocupa el hueco libre del rail, encima de «Ofertas de hoy». */
 .tp-mascota {
-  margin-top: auto;
+  flex: 0 0 auto;
   display: flex; justify-content: center;
-  padding: 8px 0 4px;
+  padding: 6px 0 2px;
+  border-top: 1px solid var(--wx-edge);
   pointer-events: none;
 }
-.tp-mascota + .tp-cats__extras { margin-top: 0; }
+.tp-mascota + .tp-cats__extras { margin-top: 0; border-top: 0; padding-top: 4px; }
 @media (max-height: 640px) { .tp-mascota { display: none; } }
 
 /* 0063 · Club: el beneficio aplicado, a la vista en el cobro. */
