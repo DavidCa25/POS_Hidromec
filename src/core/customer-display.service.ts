@@ -1,4 +1,4 @@
-import { Injectable, effect, inject } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { CartService } from './cart.service';
 import { ElectronBridge } from './electron-bridge.service';
 import { CustomerDisplayState, PaymentMethod } from './models';
@@ -21,7 +21,38 @@ export class CustomerDisplayService {
   /** Mientras se muestra el "gracias", el carrito vacio no lo interrumpe. */
   private checkoutHasta = 0;
 
+  /**
+   * El video de espera de la pantalla (hueco `pantallaCliente.videoReposo`)
+   * y si suena. `hayVideo` decide si el boton de la barra existe: sin video
+   * no hay nada que silenciar.
+   */
+  readonly hayVideo = signal(false);
+  readonly sonido = signal(false);
+  private sonidoCambiando = false;
+
+  /** Lee el estado del proceso principal (lo guarda por equipo). */
+  async cargarSonido(): Promise<void> {
+    try {
+      const r = await this.bridge.api?.customerDisplaySonido?.();
+      if (r?.ok) { this.hayVideo.set(!!r.video); this.sonido.set(!!r.sonido); }
+    } catch { /* sin Electron: sin boton */ }
+  }
+
+  /** Silencio ↔ sonido. La pantalla cambia al instante. */
+  async alternarSonido(): Promise<void> {
+    if (this.sonidoCambiando) return;
+    this.sonidoCambiando = true;
+    const quiere = !this.sonido();
+    this.sonido.set(quiere);
+    try {
+      const r = await this.bridge.api?.customerDisplaySonido?.(quiere);
+      if (r?.ok) this.sonido.set(!!r.sonido);
+    } catch { this.sonido.set(!quiere); }
+    finally { this.sonidoCambiando = false; }
+  }
+
   constructor() {
+    void this.cargarSonido();
     // Cada mutacion del carrito (version) reenvia el estado. Se coalescen las
     // rafagas (escaneo rapido) en un solo IPC por frame.
     effect(() => {
@@ -133,6 +164,11 @@ export class CustomerDisplayService {
     // Un carrito vacio justo despues de cobrar no debe pisar el "gracias";
     // la propia ventana ya lo ignora, pero asi no se manda IPC inutil.
     if (state.mode === 'idle' && Date.now() < this.checkoutHasta) return;
+    /* Una venta nueva ya sustituyo al "gracias" en la pantalla (la ventana
+       lo descarta al recibirla). Si ese carrito se vacia enseguida, el idle
+       tiene que llegar: guardarlo dejaba al cliente viendo una venta que ya
+       no existe hasta el siguiente toque. */
+    if (state.mode === 'sale') this.checkoutHasta = 0;
     this.pendiente = state;
     if (inmediato) { this.flush(); return; }
     if (this.timer) return;

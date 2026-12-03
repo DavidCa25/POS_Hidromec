@@ -48,6 +48,7 @@
     --accent:#45B3C3;          /* --wx-cyan-500 */
     --accent-claro:#7FD4E0;
     --ok:#2F9E68;
+    --sobre-ok:#fff;
 
     /* El rojo es SOLO del pulsador. Nada mas en la pantalla es rojo. */
     --pulsador:#DC4A3D;
@@ -126,7 +127,7 @@
      periodico. No hace falta que sea enorme para que sea suyo. */
   .mq__logo{
     width:calc(3.6 * var(--u));aspect-ratio:1;border-radius:var(--r-sm);
-    background:var(--hueso);color:var(--tinta);
+    background:var(--placa, var(--hueso));color:var(--tinta);
     display:grid;place-items:center;overflow:hidden;flex:none;
   }
   .mq__logo img{width:100%;height:100%;object-fit:contain;padding:12%;}
@@ -180,7 +181,7 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .linea__n .unit{color:var(--humo);font-weight:500;}
   /* Roles v2: la promocion aplicada, que el cliente la vea. */
-  .linea__n .promo{display:inline-block;margin-left:8px;padding:0 .5em;border-radius:999px;background:var(--ok);color:#fff;font-size:.7em;font-weight:600;vertical-align:middle;}
+  .linea__n .promo{display:inline-block;margin-left:8px;padding:0 .5em;border-radius:999px;background:var(--ok);color:var(--sobre-ok);font-size:.7em;font-weight:600;vertical-align:middle;}
   .linea__imp{font-weight:700;flex:none;}
   .linea--mas{color:var(--humo);font-weight:500;border-bottom:0;}
 
@@ -418,6 +419,91 @@
   #wallet .wl__qr{width:calc(24 * var(--u));aspect-ratio:1;background:#fff;border-radius:var(--r-md);padding:calc(1.2 * var(--u));flex:none;}
   #wallet .wl__qr img{display:block;width:100%;height:100%;image-rendering:pixelated;}
   #wallet .wl__txt{font-size:var(--t-cuerpo);color:var(--humo);max-width:32ch;line-height:1.35;margin-top:calc(1.5 * var(--u));}
+
+  /* ============================================ LA MARCA DEL ADDON ====
+     Hueco `pantallaCliente` (src/app/marca/marca.ts). Sin hueco nada de
+     esto aparece y la pantalla es la de siempre. Los colores se aplican
+     sobre las mismas variables de arriba (`aplicarMarca`), asi que no hay
+     una segunda hoja de estilos por cliente.
+     ==================================================================== */
+
+  /* El video de la espera ES la espera: una pieza que el negocio diseno
+     entera (su menu, su marca, su texto). Encimarle el saludo y el pie la
+     ensucia, asi que con video el mensaje de Wybix se aparta y el video se
+     ve completo -`contain`, no `cover`: en una pantalla que no sea 16:9 se
+     ve con margenes del color de fondo antes que perder texto por el borde. */
+  #idle{position:relative;}
+  .reposo{position:fixed;inset:0;z-index:3;display:none;overflow:hidden;background:var(--tinta);}
+  body.con-reposo[data-pantalla="idle"] .reposo{display:block;}
+  body.con-reposo[data-pantalla="idle"] .porwybix{display:none;}
+  .reposo video,.reposo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;}
+  .reposo .on{display:block;}
+
+  /* El personaje de la marca. UNO, siempre el mismo: el estado cambia el
+     gesto, nunca la identidad. Acompana la espera, la venta y el cobro; en
+     la dinamica no, porque ahi el protagonista es el juego. */
+  .pc-mascota{
+    position:fixed;z-index:2;display:none;pointer-events:none;
+    object-fit:contain;object-position:bottom center;transform-origin:50% 95%;
+  }
+  /* Cada pantalla le reserva su columna a la derecha: el personaje nunca
+     se encima con un importe, el reloj, el pie ni el total. Alto en `--u`,
+     como todo: una <img> absoluta no se estira entre `top` y `bottom`. */
+  body.con-mascota[data-pantalla="idle"]:not(.con-reposo) .pc-mascota{
+    display:block;right:var(--margen);width:calc(11 * var(--u));
+    height:calc(13 * var(--u));bottom:calc(var(--margen) + 5 * var(--u));
+  }
+  body.con-mascota[data-pantalla="sale"] .pc-mascota{
+    /* En la venta, junto al total y por debajo de subtotal e IVA. */
+    display:block;right:var(--margen);width:calc(9 * var(--u));
+    height:calc(10.5 * var(--u));bottom:calc(var(--margen) + 1 * var(--u));
+  }
+  body.con-mascota #sale .cierre__total{padding-right:calc(12 * var(--u));}
+  body.con-mascota:not(.con-pedido)[data-pantalla="checkout"] .pc-mascota,
+  body.con-mascota:not(.con-pedido)[data-pantalla="premios"] .pc-mascota{
+    display:block;right:var(--margen);width:calc(11 * var(--u));
+    height:calc(13 * var(--u));bottom:calc(var(--margen) + 5 * var(--u));
+  }
+  /* Chico a proposito: acompana, no protagoniza, y el recorte de una
+     ilustracion se nota menos pequeno. Va abajo a la derecha, encima del
+     pie, donde no hay importes. */
+
+  /* La decoracion: ilustraciones de la marca como textura de la espera.
+     Quietas, tenues y por detras de todo (z-index -1 sobre el fondo del
+     documento). Los seis lugares estan DECIDIDOS, no sorteados: nunca
+     Math.random() en el render. Ninguno pisa el titular, el reloj ni el
+     personaje. En la espera (sin video: con video, la espera ES el video),
+     la venta, el «gracias» y los premios. En la venta van mas tenues: la
+     lista se lee encima. No en el juego, el Wallet ni con QR de pedido:
+     ahi hace falta el fondo limpio. */
+  .deco{position:fixed;inset:0;z-index:-1;pointer-events:none;display:none;}
+  body.con-deco[data-pantalla="idle"]:not(.con-reposo) .deco,
+  body.con-deco[data-pantalla="sale"] .deco,
+  body.con-deco:not(.con-pedido)[data-pantalla="checkout"] .deco,
+  body.con-deco[data-pantalla="premios"] .deco{display:block;}
+  body.con-deco[data-pantalla="sale"] .deco img{opacity:calc(var(--deco-opacidad,.14) * .75);}
+  /* Lugares que en la venta caen detras de los importes (2) y del total
+     (5), y en el cobro detras del total grande (3): ahi no van. */
+  body[data-pantalla="sale"] .deco img:nth-child(2),
+  body[data-pantalla="sale"] .deco img:nth-child(5),
+  body[data-pantalla="checkout"] .deco img:nth-child(3){display:none;}
+  .deco img{position:absolute;width:auto;opacity:var(--deco-opacidad,.14);}
+  .deco img:nth-child(1){left:46%;top:12%;height:calc(13 * var(--u));transform:rotate(-14deg);}
+  .deco img:nth-child(2){left:75%;top:21%;height:calc(17 * var(--u));transform:rotate(10deg);}
+  .deco img:nth-child(3){left:57%;top:43%;height:calc(12 * var(--u));transform:rotate(-6deg);}
+  .deco img:nth-child(4){left:70%;top:63%;height:calc(9 * var(--u));transform:rotate(16deg);}
+  .deco img:nth-child(5){left:31%;top:73%;height:calc(9 * var(--u));transform:rotate(12deg);}
+  .deco img:nth-child(6){left:31%;top:3%;height:calc(8 * var(--u));transform:rotate(-20deg);}
+
+  .pc-mascota--idle{animation:pc-espera 2.4s ease-in-out infinite;}
+  .pc-mascota--atencion{animation:pc-asoma .7s var(--wx-ease-out) 1;}
+  .pc-mascota--exito{animation:pc-brinca .6s cubic-bezier(.34,1.4,.5,1) 2;}
+  @keyframes pc-espera{0%,100%{transform:rotate(-2.5deg)}50%{transform:translateY(-2%) rotate(2.5deg)}}
+  @keyframes pc-asoma{0%,100%{transform:rotate(0)}35%{transform:rotate(-7deg) translateY(-3%)}70%{transform:rotate(4deg)}}
+  @keyframes pc-brinca{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-14%) scale(1.04,.96)}}
+  @media (prefers-reduced-motion: reduce){
+    .pc-mascota{animation:none !important;}
+  }
 </style>
 </head>
 <body>
@@ -428,6 +514,12 @@
        lo construye `pintarGancho` con lo que el negocio tenga de verdad.
        ================================================================= -->
   <section class="screen on" id="idle">
+    <!-- El video (o la imagen) de la espera del addon. Decorativo: el
+         mensaje sigue siendo el texto de encima. -->
+    <div class="reposo" id="reposo" aria-hidden="true">
+      <video id="reposoVideo" muted loop playsinline preload="auto"></video>
+      <img id="reposoImg" alt="">
+    </div>
     <!--
       La identidad la pone el NEGOCIO, no el POS. `idleMarca` lleva su
       logo si lo subio, y si no su inicial. Sustituirle la marca al
@@ -503,6 +595,11 @@
   <div class="previewbadge">Vista previa</div>
 
   <div class="porwybix">Powered by Wybix</div>
+
+  <!-- El personaje de la marca (hueco `pantallaCliente.mascota`). -->
+  <img class="pc-mascota" id="pcMascota" alt="" aria-hidden="true" draggable="false">
+  <!-- Ilustraciones de fondo de la marca (hueco `pantallaCliente.decoracion`). -->
+  <div class="deco" id="deco" aria-hidden="true"></div>
 
   <!-- ============================================== VENTA ============= -->
   <section class="screen" id="sale">
@@ -633,6 +730,7 @@
     document.getElementById(id).classList.add('on');
     if (id !== 'checkout' && id !== 'premios') pedidoActual = null;
     pintarPedido();
+    alCambiarPantalla(id);
   }
 
   function pintarPedido(){
@@ -690,6 +788,9 @@
       texto('idleMensaje', (b && b.mensaje) ? String(b.mensaje) : '');
 
       pintarGancho(b || {});
+
+      sonidoVideo = !!(b && b.sonido);
+      aplicarMarca(b && b.marca);
 
       if (b && b.logoUrl) {
         const img = document.createElement('img');
@@ -1306,8 +1407,14 @@
     if (s.mode === 'sale') {
       if (checkoutTimer) { clearTimeout(checkoutTimer); checkoutTimer = null; }
       if (!s.items || !s.items.length) { if (!checkoutTimer) goIdle(); return; }
-      renderSale(s);
+      // PRIMERO se muestra y DESPUES se pinta: `renderSale` mide el hueco
+      // de la lista para saber cuantas filas caben, y una seccion oculta
+      // mide cero. Al reves, una venta que llegaba con varias lineas de
+      // golpe (la pantalla abierta a media venta, un combo) pintaba solo
+      // «y N articulos mas» y ninguna linea.
       show('sale');
+      renderSale(s);
+      mascotaAlAgregar(s.items.length);
     } else if (s.mode === 'checkout') {
       if (checkoutTimer) clearTimeout(checkoutTimer);
       renderCheckout(s);
@@ -1366,6 +1473,178 @@
     return String(str == null ? '' : str)
       .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
+
+  /* ============================================ LA MARCA DEL ADDON ====
+     Hueco `pantallaCliente`: colores, video de espera y personaje. Llega
+     ya limpio desde el proceso principal (electron/customer-display/marca.js):
+     colores #rrggbb y direcciones que resolvio el, nunca otra cosa.
+     Sin hueco (`null`) la pantalla vuelve a ser la de siempre.
+     ==================================================================== */
+  const sinMovimiento = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : { matches: false };
+  let marcaActual = null;
+  let pantallaActual = 'idle';
+  let videoFallo = false;
+  /* Silencio o sonido: lo decide la caja (boton de la barra), nunca esta
+     pantalla. Por omision, silencio. */
+  let sonidoVideo = false;
+
+  const VARIABLES = ['--tinta', '--hueso', '--humo', '--accent', '--accent-claro',
+    '--ok', '--sobre-ok', '--filete', '--filete-fuerte', '--placa'];
+
+  /* Luminancia relativa: decide cual de fondo y texto es el claro. */
+  function luz(hex){
+    const n = parseInt(String(hex).slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+      .map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); })
+      .reduce(function (t, v, i) { return t + v * [.2126, .7152, .0722][i]; }, 0);
+  }
+
+  function rgba(hex, a){
+    const n = parseInt(String(hex).slice(1), 16);
+    return 'rgb(' + ((n >> 16) & 255) + ' ' + ((n >> 8) & 255) + ' ' + (n & 255) + ' / ' + a + ')';
+  }
+
+  function aplicarMarca(m){
+    marcaActual = m && typeof m === 'object' ? m : null;
+    const raiz = document.documentElement.style;
+    VARIABLES.forEach(function (v) { raiz.removeProperty(v); });
+
+    const c = marcaActual && marcaActual.colores;
+    if (c) {
+      raiz.setProperty('--tinta', c.fondo);
+      raiz.setProperty('--hueso', c.texto);
+      raiz.setProperty('--humo', c.tenue);
+      raiz.setProperty('--accent', c.acento);
+      raiz.setProperty('--accent-claro', c.acento);
+      raiz.setProperty('--ok', c.ok || c.acento);
+      raiz.setProperty('--sobre-ok', c.sobreOk || c.fondo);
+      raiz.setProperty('--filete', rgba(c.texto, .18));
+      raiz.setProperty('--filete-fuerte', rgba(c.acento, .85));
+      // La placa del logo va en el color CLARO de la paleta: con texto
+      // oscuro sobre fondo claro, una placa del color del texto dejaria un
+      // logo oscuro sobre oscuro.
+      raiz.setProperty('--placa', luz(c.texto) >= luz(c.fondo) ? c.texto : c.fondo);
+    }
+
+    const masc = document.getElementById('pcMascota');
+    const conMascota = !!(marcaActual && marcaActual.mascota && marcaActual.mascota.imagen);
+    if (conMascota) {
+      masc.onerror = function(){ document.body.classList.remove('con-mascota'); };
+      if (masc.getAttribute('src') !== marcaActual.mascota.imagen) masc.src = marcaActual.mascota.imagen;
+    } else {
+      masc.removeAttribute('src');
+    }
+    document.body.classList.toggle('con-mascota', conMascota);
+
+    const deco = document.getElementById('deco');
+    const d = marcaActual && marcaActual.decoracion;
+    deco.innerHTML = '';
+    if (d && Array.isArray(d.imagenes) && d.imagenes.length) {
+      d.imagenes.slice(0, 6).forEach(function (src) {
+        const img = document.createElement('img');
+        img.alt = ''; img.draggable = false;
+        img.onerror = function(){ img.remove(); };
+        img.src = src;
+        deco.appendChild(img);
+      });
+      raiz.setProperty('--deco-opacidad', String(d.opacidad || .14));
+    } else {
+      raiz.removeProperty('--deco-opacidad');
+    }
+    document.body.classList.toggle('con-deco', !!deco.children.length);
+
+    prepararReposo();
+    alCambiarPantalla(pantallaActual);
+  }
+
+  /*
+   * El video de la espera.
+   *
+   * Solo corre mientras se ve la espera: en la venta se pausa, que un video
+   * a pantalla completa por detras no puede costarle fluidez a la caja.
+   * Con movimiento reducido NO se reproduce: se ve la imagen fija, y sin
+   * imagen la espera de siempre. Si el archivo falla, lo mismo.
+   */
+  function prepararReposo(){
+    const video = document.getElementById('reposoVideo');
+    const img = document.getElementById('reposoImg');
+    const m = marcaActual || {};
+    let medio = null;
+
+    video.classList.remove('on'); img.classList.remove('on');
+    if (m.videoReposo && !sinMovimiento.matches) {
+      if (video.getAttribute('src') !== m.videoReposo && !videoFallo) video.src = m.videoReposo;
+      video.onerror = function(){ video.removeAttribute('src'); video.load(); videoFallo = true; mostrarImagenReposo(); };
+      if (!videoFallo) { video.classList.add('on'); medio = video; }
+    } else if (video.getAttribute('src')) {
+      video.pause(); video.removeAttribute('src'); video.load();
+    }
+    if (!medio) medio = mostrarImagenReposo();
+    document.body.classList.toggle('con-reposo', !!medio);
+  }
+  function mostrarImagenReposo(){
+    const img = document.getElementById('reposoImg');
+    const m = marcaActual || {};
+    if (!m.imagenReposo) { document.body.classList.remove('con-reposo'); return null; }
+    if (img.getAttribute('src') !== m.imagenReposo) img.src = m.imagenReposo;
+    img.onerror = function(){ img.classList.remove('on'); document.body.classList.remove('con-reposo'); };
+    img.classList.add('on');
+    document.body.classList.add('con-reposo');
+    return img;
+  }
+  if (sinMovimiento.addEventListener) {
+    sinMovimiento.addEventListener('change', function(){ prepararReposo(); alCambiarPantalla(pantallaActual); });
+  }
+
+  /* El gesto del personaje: lo decide la pantalla en la que esta. */
+  let lineasVistas = 0;
+  function gesto(nombre){
+    const masc = document.getElementById('pcMascota');
+    if (!masc) return;
+    masc.className = 'pc-mascota pc-mascota--' + nombre;
+  }
+  function alCambiarPantalla(id){
+    pantallaActual = id;
+    document.body.dataset.pantalla = id;
+    const video = document.getElementById('reposoVideo');
+    if (video && video.classList.contains('on')) {
+      video.muted = !sonidoVideo;
+      if (id === 'idle') {
+        const p = video.play();
+        // Si el sistema no deja reproducir con sonido, se reproduce en
+        // silencio antes que quedarse quieto. Solo ese rechazo
+        // (NotAllowedError): una venta que llega a media carga pausa el
+        // video y su AbortError no es motivo para quitarle el sonido.
+        if (p && p.catch) p.catch(function(e){
+          if (!e || e.name !== 'NotAllowedError' || pantallaActual !== 'idle') return;
+          video.muted = true; video.play().catch(function(){});
+        });
+      }
+      else video.pause();
+    }
+    if (id !== 'sale') lineasVistas = 0;
+    if (id === 'checkout' || id === 'premios') gesto('exito');
+    else if (id === 'idle' || id === 'sale') gesto('idle');
+  }
+  /* Al agregar una linea, el personaje se asoma y vuelve a esperar. */
+  function mascotaAlAgregar(n){
+    if (n > lineasVistas && lineasVistas > 0) gesto('atencion');
+    lineasVistas = n;
+  }
+  (function(){
+    const masc = document.getElementById('pcMascota');
+    if (masc) masc.addEventListener('animationend', function(){
+      if (pantallaActual === 'idle' || pantallaActual === 'sale') gesto('idle');
+    });
+  })();
+  if (api && api.onMarca) api.onMarca(aplicarMarca);
+  if (api && api.onSonido) api.onSonido(function (s) {
+    sonidoVideo = !!s;
+    const video = document.getElementById('reposoVideo');
+    if (video) video.muted = !sonidoVideo;
+  });
 </script>
 </body>
 </html>

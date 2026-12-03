@@ -120,7 +120,7 @@ export class TouchPos implements OnInit, OnDestroy {
   private readonly shift = inject(ShiftService);
   private readonly cajon = inject(CajonService);
   private readonly licencia = inject(LicenseService);
-  private readonly display = inject(CustomerDisplayService);
+  protected readonly display = inject(CustomerDisplayService);
   private readonly auth = inject(AuthService);
   readonly registro = inject(RegisterService);
   /* 0071: Checar (Asistencia). */
@@ -530,6 +530,7 @@ export class TouchPos implements OnInit, OnDestroy {
   private offBarcode: (() => void) | null = null;
 
   async ngOnInit() {
+    void this.display.cargarSonido();
     /* 0091 · Paquetes y venta suelta: se leen aparte, sin detener la pantalla. */
     void this.catalogo.load();
     // Identidad de caja de esta maquina. Sin esto la venta viajaria sin

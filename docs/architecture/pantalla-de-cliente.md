@@ -229,6 +229,61 @@ acaba de añadir es lo que el cliente está comprobando.
 
 ---
 
+## La marca del addon (hueco `pantallaCliente`)
+
+Un addon puede darle a esta pantalla los colores del negocio, un video
+para la espera y un personaje. Sin hueco, todo sigue como arriba.
+
+- **Cómo llega.** La ventana principal manda el hueco al arrancar
+  (`customer-display:marca`). `electron/customer-display/marca.js` lo
+  limpia: colores `#rrggbb` y rutas relativas bajo `assets/addon/` con
+  extensión de imagen o video; todo lo demás se descarta. Las rutas las
+  resuelve el proceso principal, nunca la pantalla. Viaja con
+  `customer:get-business` y, si la pantalla ya estaba abierta, se empuja.
+- **Colores.** Se aplican sobre las mismas variables (`--tinta`,
+  `--hueso`, `--humo`, `--accent`, `--ok`): no hay una hoja por
+  cliente. Una paleta incompleta no se aplica a medias. El rojo del
+  pulsador no cambia. `npm run test:addons` exige 4.5:1 para texto y
+  acento y 3:1 para lo tenue.
+- **Video de espera.** Con video, la espera ES el video: es una pieza que
+  el negocio diseñó entera (su menú, su texto), así que el saludo, el pie,
+  el personaje y la decoración se apartan y el video se ve completo, con
+  `contain` para no perder texto por el borde en una pantalla que no sea
+  16:9. Corre solo en la espera; en la venta se pausa y al volver sigue.
+  Con movimiento reducido no se reproduce y se ve `imagenReposo` (o la
+  espera de siempre). Si falla, lo mismo. Los videos se empaquetan fuera
+  del asar (`asarUnpack`) y **no se versionan** (`.gitignore`): son
+  contenido del cliente; el original vive en `Documents/Wybix/<Cliente>/`
+  y se copia a `assets/` antes de compilar su instalador.
+- **Decoración.** Ilustraciones de la marca como textura, en seis lugares
+  fijos detrás de todo. Salen en la venta (a tres cuartos de su opacidad),
+  el «gracias» y los premios, y en la espera solo sin video. Por pantalla
+  se apagan los lugares que caerían detrás de un importe: en la venta el
+  de los importes y el del total; en el cobro, el del total grande. No en
+  el juego, el Wallet ni con QR de pedido: ahí hace falta fondo limpio.
+- **Sonido.** Arranca en silencio. Quien cobra lo activa o lo apaga con el
+  botón «Sin sonido / Con sonido» de la barra de Touch y de Retail, que
+  solo aparece si la marca trae video. La decisión es del equipo
+  (`userData/pantalla-cliente.json`), no del negocio, y la pantalla cambia
+  al instante (`customer:sonido`). Las dos ventanas de la pantalla llevan
+  `autoplayPolicy: 'no-user-gesture-required'`: nadie toca la pantalla del
+  cliente para permitir el audio.
+- **El personaje.** Una imagen; los gestos los pone el núcleo: espera,
+  se asoma al agregar una línea, brinca al cobrar. Es **chico** a
+  propósito y va abajo a la derecha, donde no hay importes: acompaña, no
+  protagoniza, y el recorte de una ilustración se nota menos. No sale en
+  la dinámica. Con movimiento reducido se queda quieto.
+
+### La venta se muestra antes de pintarse
+
+`renderSale` mide el hueco de la lista para saber cuántas filas caben.
+Se llamaba antes de `show('sale')`, con la sección oculta midiendo cero:
+una venta que llegaba con varias líneas de golpe (la pantalla abierta a
+media venta) pintaba solo «y N artículos más». Agregando de una en una no
+se notaba.
+
+---
+
 ## Cómo se prueba
 
 ```bash
@@ -244,6 +299,32 @@ Para el QA visual sobre la ventana real hay un arnés de Electron que
 carga la página en 1024x576, 1366x768 y 1920x1080, recorre los once
 estados y comprueba que ninguno desborda. Las capturas quedan en
 `docs/evidencias/customer-display/`, que no va a Git.
+
+### Muchas ventas seguidas
+
+```bash
+npm run e2e:pantalla-cliente                 # 150 ventas, con la marca de un addon
+PC_VENTAS=40 npm run e2e:pantalla-cliente     # de 10 a 600
+```
+
+Electron de verdad, la pantalla abierta y cada venta por la interfaz de
+Touch: de una línea, de varias, ráfagas de toques en el mismo instante,
+de 25 líneas, quitar líneas, vaciar el carrito en pleno «gracias», cerrar y
+reabrir la pantalla a media venta y el botón de sonido. En cada venta mide
+cuánto tarda en verse (falla con p95 > 600 ms o una > 1.5 s) y comprueba
+total, líneas, «y N artículos más», filas cortadas, el personaje sin tapar
+importes y el video en pausa; en la espera, que el video corre y suena
+según el botón. Vigila nodos y memoria de la pantalla y cuadra ventas y
+total contra la base. Reporte en `tmp/e2e-pantalla-cliente/reporte.json`.
+
+Encontró dos fallos, ya corregidos:
+
+- **Un carrito vaciado en pleno «gracias» se quedaba en la pantalla.** El
+  servicio guardaba el idle durante los 8 s del «gracias» aunque una venta
+  nueva ya lo hubiera sustituido. Ahora una venta nueva cierra esa ventana.
+- **Reabrir la pantalla a media venta le quitaba el sonido al video.** La
+  venta pausaba el `play()` recién pedido; su `AbortError` se tomaba como
+  bloqueo de reproducción. Solo `NotAllowedError` silencia.
 
 ---
 

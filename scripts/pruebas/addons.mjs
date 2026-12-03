@@ -26,6 +26,39 @@ const gen = (id) => { try { execFileSync(process.execPath, ['scripts/addons.mjs'
 const leer = (p) => readFileSync(join(RAIZ, p), 'utf8');
 const ADDONS = readdirSync(join(RAIZ, 'custom-addons')).filter((d) => statSync(join(RAIZ, 'custom-addons', d)).isDirectory());
 
+/* Contraste WCAG entre dos #rrggbb. */
+const luz = (h) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
+/**
+ * Hueco `pantallaCliente`: la pantalla se lee de pie, a dos metros. Texto y
+ * acento a 4.5:1 sobre el fondo, lo tenue a 3:1, y cada archivo que nombra
+ * existe en los assets del addon (una ruta rota deja la espera vacía).
+ */
+function pantallaCliente(id) {
+  const fuente = leer(`custom-addons/${id}/index.ts`);
+  const i = fuente.search(/^\s*pantallaCliente:\s*\{/m);
+  if (i < 0) return;
+  const bloque = fuente.slice(i, fuente.indexOf('\n  },', i) + 5);
+  const col = (k) => (bloque.match(new RegExp(`\\b${k}:\\s*'(#[0-9a-fA-F]{6})'`)) || [])[1];
+  const fondo = col('fondo');
+  if (fondo) {
+    for (const [k, min] of [['texto', 4.5], ['acento', 4.5], ['tenue', 3], ['ok', 4.5]]) {
+      const c = col(k);
+      if (c) check(contraste(c, fondo) >= min, `pantalla de cliente: ${k} sobre fondo ≥ ${min}:1`, contraste(c, fondo).toFixed(2));
+    }
+    const ok = col('ok') || col('acento'), sobre = col('sobreOk') || fondo;
+    if (ok) check(contraste(sobre, ok) >= 4.5, 'pantalla de cliente: texto de la promoción ≥ 4.5:1', contraste(sobre, ok).toFixed(2));
+  }
+  for (const [, r] of bloque.matchAll(/'assets\/addon\/([^']+)'/g))
+    check(existsSync(join(RAIZ, 'custom-addons', id, 'assets', r)), `pantalla de cliente: existe assets/${r}`,
+      !existsSync(join(RAIZ, 'custom-addons', id, 'assets', r)) && /\.(mp4|webm)$/.test(r) ? 'los videos no se versionan: cópialo desde Documents/Wybix/<Cliente>/ antes de compilar' : '');
+}
+
 try {
   console.log('\n-- 1. Sin addon');
   check(gen(null), 'el generador corre sin addon');
@@ -44,6 +77,7 @@ try {
     check(e.id === id && e.canal === m.canal, 'Electron conoce su canal', e.canal);
     if (existsSync(join(RAIZ, 'custom-addons', id, 'assets')))
       check(existsSync(join(RAIZ, 'src/assets/addon')), 'sus imágenes se copian a assets/addon');
+    pantallaCliente(id);
   }
 
   console.log('\n-- 3. Entradas inválidas');

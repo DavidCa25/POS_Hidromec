@@ -703,6 +703,8 @@ const ABIERTOS = {
   'customer-display:close': 'pantalla de cliente: no toca datos',
   'customer-display:state': 'pantalla de cliente: solo pinta el ticket en curso',
   'customer-display:status': 'pantalla de cliente: lectura',
+  'customer-display:sonido': 'pantalla de cliente: silencio o sonido del video de espera, por equipo',
+  'customer-display:marca': 'pantalla de cliente: colores y rutas bajo assets/addon, validados en main',
   'customer-display:list-monitors': 'pantalla de cliente: lectura del hardware',
   'customer-display:preview-open': 'vista previa de la pantalla de cliente',
   'customer-display:preview-close': 'vista previa de la pantalla de cliente',

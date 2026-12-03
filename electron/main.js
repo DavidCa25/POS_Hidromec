@@ -1114,7 +1114,10 @@ function openCustomerDisplay(displayId) {
       backgroundColor: '#0b1620',
       webPreferences: {
         preload: path.join(__dirname, 'customer-display', 'customer-preload.js'),
-        contextIsolation: true, nodeIntegration: false, sandbox: false
+        contextIsolation: true, nodeIntegration: false, sandbox: false,
+        // El video de espera arranca solo, tambien con sonido si la caja lo
+        // activo: nadie toca esta pantalla para "permitir" el audio.
+        autoplayPolicy: 'no-user-gesture-required'
       }
     });
     customerWindow.loadFile(path.join(__dirname, 'customer-display', 'customer.html'));
@@ -1154,7 +1157,10 @@ function openCustomerPreview() {
       frame: true, fullscreen: false, skipTaskbar: false,
       webPreferences: {
         preload: path.join(__dirname, 'customer-display', 'customer-preload.js'),
-        contextIsolation: true, nodeIntegration: false, sandbox: false
+        contextIsolation: true, nodeIntegration: false, sandbox: false,
+        // El video de espera arranca solo, tambien con sonido si la caja lo
+        // activo: nadie toca esta pantalla para "permitir" el audio.
+        autoplayPolicy: 'no-user-gesture-required'
       }
     });
     previewWindow.setMenu(null);
@@ -1227,6 +1233,58 @@ async function conSeguimiento(state) {
 }
 
 ipcMain.handle('customer-display:state', async (_e, state) => { pushCustomerState(await conSeguimiento(state)); return { ok: true }; });
+
+/**
+ * La marca de la pantalla de cliente (hueco `pantallaCliente` del addon).
+ *
+ * La manda la ventana principal al arrancar. Se guarda ya limpia y viaja con
+ * `customer:get-business`; si la pantalla ya estaba abierta, se le empuja.
+ */
+const { limpiarMarcaPantalla, baseDeAssets } = require('./customer-display/marca');
+let marcaPantallaCliente = null;
+ipcMain.handle('customer-display:marca', async (_e, marca) => {
+  const { base, baseVideo } = baseDeAssets({
+    desdeBundle: !isDev || process.env.WYBIX_UI_DIST === '1',
+    dirElectron: __dirname,
+    existe: (p) => { try { return fs.existsSync(p); } catch { return false; } },
+  });
+  marcaPantallaCliente = limpiarMarcaPantalla(marca, base, baseVideo);
+  for (const w of [customerWindow, previewWindow]) {
+    try { if (w && !w.isDestroyed()) w.webContents.send('customer:marca', marcaPantallaCliente); } catch { /* noop */ }
+  }
+  return { ok: true, video: !!marcaPantallaCliente?.videoReposo };
+});
+
+/**
+ * El sonido del video de espera, por caja.
+ *
+ * Arranca en SILENCIO: un video que suena solo al encender la caja es una
+ * sorpresa en el mostrador. Quien cobra lo activa o lo apaga con un boton
+ * de la barra (Touch y Retail) y la decision se queda en esta maquina
+ * (userData/pantalla-cliente.json), no en la base: es del equipo, no del
+ * negocio.
+ */
+const rutaSonidoCliente = () => path.join(app.getPath('userData'), 'pantalla-cliente.json');
+/* Se lee al primer uso, no al cargar el modulo: la carpeta de datos puede
+   cambiar con la empresa activa. */
+let sonidoLeido = null;
+function sonidoCliente() {
+  if (sonidoLeido === null) {
+    try { sonidoLeido = JSON.parse(fs.readFileSync(rutaSonidoCliente(), 'utf8')).sonido === true; } catch { sonidoLeido = false; }
+  }
+  return sonidoLeido;
+}
+ipcMain.handle('customer-display:sonido', async (_e, valor) => {
+  if (typeof valor === 'boolean' && valor !== sonidoCliente()) {
+    sonidoLeido = valor;
+    try { fs.writeFileSync(rutaSonidoCliente(), JSON.stringify({ sonido: valor })); } catch { /* sigue valiendo en memoria */ }
+    for (const w of [customerWindow, previewWindow]) {
+      try { if (w && !w.isDestroyed()) w.webContents.send('customer:sonido', valor); } catch { /* noop */ }
+    }
+  }
+  // `video`: si la marca trae video de espera. Sin video el boton no sale.
+  return { ok: true, sonido: sonidoCliente(), video: !!marcaPantallaCliente?.videoReposo };
+});
 ipcMain.handle('customer-display:status', async () => ({
   open: !!(customerWindow && !customerWindow.isDestroyed()),
   preview: !!(previewWindow && !previewWindow.isDestroyed()),
@@ -1288,9 +1346,11 @@ ipcMain.handle('customer:get-business', async () => {
       mensaje: cfg?.ticket_footer || '',
       premios,
       campana,
+      marca: marcaPantallaCliente,
+      sonido: sonidoCliente(),
     };
   } catch {
-    return { name: '', logoUrl: null, mensaje: '' };
+    return { name: '', logoUrl: null, mensaje: '', marca: marcaPantallaCliente, sonido: sonidoCliente() };
   }
 });
 

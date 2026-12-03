@@ -8,7 +8,8 @@
  *   - mascota: el Vasito, su vaso de café con tapa, en lugar de Wybix donde
  *     ya aparece la mascota, y acompañando el cobro en Touch;
  *   - fondoTouch: el logo, casi transparente, detrás del catálogo de Touch;
- *   - menuEnLinea y tarjetaWallet: su verde, su lima y su crema.
+ *   - menuEnLinea y tarjetaWallet: su verde, su lima y su crema;
+ *   - pantallaCliente: sus colores y el Vasito en la espera, la venta y el cobro.
  *
  * La carta (productos, precios, temperaturas, extras y combos) no vive aquí:
  * son datos del cliente y se cargan en la app con QuickStart.
@@ -87,6 +88,41 @@ const addon: AddonWybix = {
     texto: '#141412',
     etiqueta: '#5e7a0f',
     logo: 'assets/addon/logo.png',
+  },
+  /* Pantalla de cliente: su lima de fondo con su negro (9.6:1). Acento y
+     «Cambio» van en negro: su verde sobre la lima no se lee (2.6:1). Lo
+     tenue es su negro mezclado con la lima (4.9:1). Elegido por el cliente
+     frente al verde y la crema.
+     El Vasito espera, se asoma al agregar algo y brinca al cobrar.
+     Video de espera: su menú en pantalla (60 s, 1920×1080, con audio). No
+     se versiona (es su menú y sus precios): el original está en
+     Documents/Wybix/Focus/wybix/video/ y se copia como assets/reposo.mp4
+     antes de compilar. Arranca en silencio; la caja le pone sonido con el
+     botón de la barra. */
+  pantallaCliente: {
+    colores: {
+      fondo: '#afc556',
+      texto: '#141412',
+      tenue: '#434926',
+      acento: '#141412',
+      ok: '#141412',
+      sobreOk: '#afc556',
+    },
+    videoReposo: 'assets/addon/reposo.mp4',
+    mascota: { imagen: 'assets/addon/vasito.svg', nombre: 'Vasito' },
+    /* La taza y la cafetera como textura de fondo sobre la lima: en la
+       venta, el «gracias» y los premios (la espera es el video). */
+    decoracion: {
+      imagenes: [
+        'assets/addon/fondo-cup-verde.svg',
+        'assets/addon/fondo-tetera-verde.svg',
+        'assets/addon/fondo-cup-verde.svg',
+        'assets/addon/fondo-tetera-verde.svg',
+        'assets/addon/fondo-cup-verde.svg',
+        'assets/addon/fondo-tetera-verde.svg',
+      ],
+      opacidad: 0.16,
+    },
   },
 };
 

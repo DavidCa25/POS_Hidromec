@@ -24,6 +24,14 @@
         <span class="pos-key">F4</span>
         <span class="pos-label">Entrada de efectivo</span>
       </div>
+      <!-- El video de espera de la pantalla de cliente: silencio o sonido.
+           Solo existe si la marca del negocio trae video. -->
+      <button type="button" class="pos-shortcut" data-guide="venta-sonido-pantalla" *ngIf="pantallaCliente.hayVideo()"
+              [attr.aria-pressed]="pantallaCliente.sonido()" (click)="pantallaCliente.alternarSonido()"
+              [attr.aria-label]="pantallaCliente.sonido() ? 'Silenciar el video de la pantalla de cliente' : 'Poner sonido al video de la pantalla de cliente'">
+        <span class="pos-key" aria-hidden="true"><i class="ph" [class.ph-speaker-high]="pantallaCliente.sonido()" [class.ph-speaker-slash]="!pantallaCliente.sonido()"></i></span>
+        <span class="pos-label">{{ pantallaCliente.sonido() ? 'Video con sonido' : 'Video sin sonido' }}</span>
+      </button>
       <button type="button" class="pos-shortcut" *ngIf="caps.asistencia" data-guide="venta-checar" data-caja="checar" (click)="abrirChecar()">
         <span class="pos-key">F9</span>
         <span class="pos-label">Checar</span>

@@ -25,7 +25,7 @@ import {
   Cart, CartLine, CartService, CatalogProduct, CatalogService, CartCustomer,
   LoyaltyAward, Payment, PaymentMethod, SaleDetailRow, SaleHeader, SaleService,
   MesaService, ShiftService, SoldLine, ClientesVentaService,
-  CajonService,
+  CajonService, CustomerDisplayService,
 } from '../../core';
 import { ClubService } from '../../core/club.service';
 import { ClubWalletLectura } from '../../core/club-wallet-lectura';
@@ -102,6 +102,8 @@ export class Venta implements OnInit, OnDestroy {
   priced(line:CartLine){return CartService.displayOf(this.cart.activeCart(),line);}
 
   private readonly cart = inject(CartService);
+  /** Sonido del video de espera de la pantalla de cliente (boton de la barra). */
+  protected readonly pantallaCliente = inject(CustomerDisplayService);
   protected readonly catalog = inject(CatalogService);
   private readonly shift = inject(ShiftService);
   private readonly cajon = inject(CajonService);
@@ -406,6 +408,7 @@ export class Venta implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
+    void this.pantallaCliente.cargarSonido();
     await this.refreshFolioFromDb();
 
     if (!this.auth.usuarioActualId) {

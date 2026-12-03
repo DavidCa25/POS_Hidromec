@@ -76,6 +76,63 @@ export interface TarjetaWallet {
   logo?: string;
 }
 
+/**
+ * La PANTALLA DE CLIENTE (segundo monitor) con la marca del negocio.
+ *
+ * Esa pantalla es HTML suelto de Electron, no Angular: el núcleo le pasa este
+ * hueco tal cual y Electron resuelve las rutas. Sin hueco se ve con los
+ * colores de Wybix, como siempre.
+ *
+ * Todas las rutas van bajo `assets/addon/`; cualquier otra se descarta.
+ */
+export interface PantallaClienteDeMarca {
+  /**
+   * Colores `#rrggbb`. El addon responde del contraste: `texto` y `acento`
+   * sobre `fondo` a 4.5:1 como mínimo, `tenue` a 3:1 (`npm run test:addons`
+   * lo comprueba). El rojo del pulsador de las dinámicas no se cambia.
+   */
+  colores?: {
+    fondo: string;
+    texto: string;
+    /** Texto secundario: etiquetas, reloj, notas. */
+    tenue: string;
+    /** Rótulos y códigos. */
+    acento: string;
+    /** «Cambio» y la promoción de una línea; por omisión, `acento`. */
+    ok?: string;
+    /** El texto sobre `ok` (la cápsula de promoción); por omisión, `fondo`. */
+    sobreOk?: string;
+  };
+  /**
+   * Video en bucle mientras la pantalla espera (MP4 o WebM, con o sin
+   * audio). Arranca en silencio; quien cobra le pone sonido con el botón de
+   * la barra de Touch o Retail, y la decisión se queda en ese equipo.
+   * Con movimiento reducido no se reproduce: se ve `imagenReposo`.
+   */
+  videoReposo?: string;
+  /** Imagen fija de la espera: con movimiento reducido o si el video falla. */
+  imagenReposo?: string;
+  /**
+   * El personaje que acompaña la espera, la venta y el «gracias». Una imagen
+   * (PNG con transparencia): el núcleo le pone los gestos —espera, atención al
+   * agregar, alegría al cobrar— sin cambiar nunca de personaje.
+   */
+  mascota?: { imagen: string; nombre: string };
+  /**
+   * Ilustraciones de la marca como FONDO de la espera y del cobro: tenues,
+   * quietas y detrás del mensaje. No son personajes que hablen (ese es
+   * `mascota`, uno solo): son textura. Hasta 6; el núcleo las acomoda en
+   * lugares fijos que no tapan el titular ni los importes. Salen en la
+   * venta (más tenues), el «gracias» y los premios; en la espera solo si
+   * no hay video. No en el juego, el Wallet ni con QR de pedido.
+   */
+  decoracion?: {
+    imagenes: string[];
+    /** Qué tan visibles, de 0.04 a 0.35 (por omisión 0.14). */
+    opacidad?: number;
+  };
+}
+
 export interface AddonWybix {
   /** Igual que su carpeta: `wybix_<cliente>`. */
   id: string;
@@ -90,4 +147,6 @@ export interface AddonWybix {
   menuEnLinea?: MarcaMenuEnLinea;
   /** Colores y logo de la tarjeta del Club en Wallet. */
   tarjetaWallet?: TarjetaWallet;
+  /** Colores, video de espera y personaje de la pantalla de cliente. */
+  pantallaCliente?: PantallaClienteDeMarca;
 }

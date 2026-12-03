@@ -14,7 +14,8 @@
     "mascotaEnTouch",
     "fondoTouch",
     "menuEnLinea",
-    "tarjetaWallet"
+    "tarjetaWallet",
+    "pantallaCliente"
   ],
-  "descripcion": "El Vasito (su vaso de café) en lugar de Wybix, también en Touch; logo de la marca como fondo de Touch, marca del menú en línea y colores y logo de la tarjeta del Club en Wallet."
+  "descripcion": "El Vasito (su vaso de café) en lugar de Wybix, también en Touch; logo de la marca como fondo de Touch, marca del menú en línea y colores y logo de la tarjeta del Club en Wallet. En la pantalla de cliente, su lima de fondo, el Vasito acompañando la espera, la venta y el cobro, la taza y la cafetera como fondo, y su menú en video mientras espera (archivo no versionado)."
 }
