@@ -51,7 +51,13 @@ try {
   check(!gen('../src'), 'un id con ruta detiene el build');
 
   console.log('\n-- 4. El núcleo no nombra clientes');
-  const nombres = ADDONS.map((id) => id.replace(/^wybix_/, ''));
+  /* El id completo y el nombre del cliente, siempre. El id sin «wybix_» también,
+     salvo que el manifiesto lo declare palabra común (`nombreComun`): «focus»
+     está en cada `:focus` y `.focus()` del núcleo sin nombrar a nadie. */
+  const nombres = ADDONS.flatMap((id) => {
+    const m = JSON.parse(readFileSync(join(RAIZ, 'custom-addons', id, 'manifest.json'), 'utf8'));
+    return [id, String(m.nombre || '').toLowerCase(), ...(m.nombreComun ? [] : [id.replace(/^wybix_/, '')])].filter(Boolean);
+  });
   const malos = [];
   const recorrer = (dir) => {
     for (const f of readdirSync(join(RAIZ, dir))) {

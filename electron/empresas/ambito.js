@@ -6,8 +6,8 @@
  * base (docs/multiempresa.md). Algunos archivos de `userData` son del EQUIPO
  * —el servidor, el rol, la licencia— y otros son de la EMPRESA que se está
  * operando: su caja y su cajón, su credencial de la nube, su cuenta de Mercado
- * Pago. Si fueran del equipo, Los Pachoncitos abriría el cajón de B&J Super y
- * subiría sus ventas con la credencial de B&J Super.
+ * Pago. Si fueran del equipo, una empresa abriría el cajón de otra y subiría
+ * sus ventas con la credencial de la otra.
  *
  * Este módulo es el ÚNICO que decide la ruta de un archivo de empresa:
  *
