@@ -73,6 +73,9 @@
 
     <!-- ------------------------------------------------------ CATEGORIAS -->
     <nav class="tp-cats" aria-label="Categorías">
+      <!-- Solo la lista de categorías se desplaza: la mascota y las ofertas
+           quedan siempre a la vista, aunque el negocio tenga muchas. -->
+      <div class="tp-cats__lista">
       <button type="button" class="tp-cat" [class.on]="categoriaSel() === null" (click)="elegirCategoria(null)">
         <i class="ph ph-squares-four" aria-hidden="true"></i>
         <span class="tp-cat__txt">Todo</span>
@@ -82,9 +85,10 @@
         <i class="ph ph-tag" aria-hidden="true"></i>
         <span class="tp-cat__txt">{{ c.category_name }}</span>
       </button>
+      </div>
       <!-- Mascota de marca (addon de cliente): acompaña el cobro sin tapar nada. -->
       <div class="tp-mascota" *ngIf="marca?.mascotaEnTouch" aria-hidden="true">
-        <wx-mascota [estado]="estadoMascota()" [size]="120"></wx-mascota>
+        <wx-mascota [estado]="estadoMascota()" [size]="76"></wx-mascota>
       </div>
       <div class="tp-cats__extras"><button class="tp-cat" type="button" [class.on]="ofertasAbiertas()" (click)="ofertasAbiertas.set(!ofertasAbiertas())" aria-label="Ofertas de hoy y mayoreo"><i class="ph ph-tag" aria-hidden="true"></i><span>Ofertas de hoy</span><small *ngIf="commercial.policy?.promotions?.length">Mayoreo y promociones</small></button></div>
     </nav>
